@@ -9,6 +9,7 @@ pub const TEXTES: &[(&str, &str)] = &[
     ("Reconnecte ta bibliothèque Spotify.", "Reconnect your Spotify library."),
     ("Impossible de protéger la session dans ton profil Windows.", "Couldn’t protect the session in your Windows profile."),
     ("Impossible de protéger la session dans le Trousseau du Mac.", "Couldn’t protect the session in the Mac Keychain."),
+    ("macOS n’a pas donné accès à ta session. Rouvre Spotilight et accepte, ou reconnecte-toi.", "macOS didn’t give access to your session. Reopen Spotilight and allow it, or sign in again."),
     ("Reconnecte ta bibliothèque Spotify pour ajouter ou retirer des titres likés.", "Reconnect your Spotify library to add or remove liked songs."),
     ("Reconnecte ta bibliothèque et choisis une playlist que tu peux modifier.", "Reconnect your library and choose a playlist you can edit."),
     ("Spotify a répondu avec une erreur {code}.", "Spotify returned error {code}."),

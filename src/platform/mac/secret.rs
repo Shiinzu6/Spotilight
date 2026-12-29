@@ -1,9 +1,13 @@
 //! Session dans le Trousseau. Le fichier de Sillage n'en garde qu'une empreinte,
 //! qui sert aussi d'identité au cache de la bibliothèque.
 use super::cf::{Cf, Ref};
-use crate::account::{Result, TOKEN};
-use crate::langue::tr;
+use crate::account::{Result, AUTH, TOKEN};
+use crate::langue::{a_traduire, tr};
 use sha2::{Digest, Sha256};
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Mutex,
+};
 
 #[link(name = "Security", kind = "framework")]
 extern "C" {
@@ -14,16 +18,27 @@ extern "C" {
     static kSecAttrLabel: Ref;
     static kSecValueData: Ref;
     static kSecReturnData: Ref;
+    static kSecReturnRef: Ref;
     fn SecItemAdd(item: Ref, out: *mut Ref) -> i32;
     fn SecItemDelete(query: Ref) -> i32;
     fn SecItemCopyMatching(query: Ref, out: *mut Ref) -> i32;
+    fn SecKeychainItemDelete(item: Ref) -> i32;
+    fn SecKeychainSetUserInteractionAllowed(state: u8) -> i32;
 }
+/// macOS a refusé la lecture, ou l'utilisateur l'a refusée : ne plus demander.
+static REFUSED: AtomicBool = AtomicBool::new(false);
+/// Lit sans fenêtre, puis avec : le réglage vaut pour toute l'app.
+static READING: Mutex<()> = Mutex::new(());
+const DENIED: &str = a_traduire(
+    "macOS n’a pas donné accès à ta session. Rouvre Spotilight et accepte, ou reconnecte-toi.",
+);
 #[link(name = "CoreFoundation", kind = "framework")]
 extern "C" {
     static kCFBooleanTrue: Ref;
     fn CFDataGetLength(d: Ref) -> isize;
     fn CFDataGetBytePtr(d: Ref) -> *const u8;
 }
+const NOT_FOUND: i32 = -25300;
 fn marker(secret: &[u8]) -> Vec<u8> {
     let hash = Sha256::digest([b"sillage-session\0", secret].concat());
     let hex: String = hash.iter().map(|b| format!("{b:02x}")).collect();
@@ -60,22 +75,56 @@ impl Item {
             (SecItemAdd(item.get(), std::ptr::null_mut()) == 0).then_some(())
         }
     }
+    /// L'app n'est pas signée par Apple : après une mise à jour, macOS la prend
+    /// pour une autre et demande l'accès. Une fois accepté, l'élément est
+    /// recréé au nom de cette version, qui ne le redemandera plus.
     fn read(&self) -> Option<Vec<u8>> {
+        let _one = READING.lock().ok()?;
         unsafe {
-            let mut out: Ref = std::ptr::null();
-            let query = self.query(&[(kSecReturnData, kCFBooleanTrue)])?;
-            if SecItemCopyMatching(query.get(), &mut out) != 0 {
-                return None;
+            SecKeychainSetUserInteractionAllowed(0);
+            let quiet = self.copy();
+            SecKeychainSetUserInteractionAllowed(1);
+            match quiet {
+                Ok(secret) => return Some(secret),
+                Err(NOT_FOUND) => return None,
+                Err(_) if REFUSED.load(Ordering::Relaxed) => return None,
+                Err(_) => {}
             }
-            let data = Cf::own(out)?;
-            let n = CFDataGetLength(data.get()) as usize;
-            Some(std::slice::from_raw_parts(CFDataGetBytePtr(data.get()), n).to_vec())
+            let Ok(secret) = self.copy() else {
+                REFUSED.store(true, Ordering::Relaxed);
+                return None;
+            };
+            self.write(&secret);
+            Some(secret)
         }
+    }
+    unsafe fn copy(&self) -> std::result::Result<Vec<u8>, i32> {
+        let mut out: Ref = std::ptr::null();
+        let query = self
+            .query(&[(kSecReturnData, kCFBooleanTrue)])
+            .ok_or(NOT_FOUND)?;
+        let code = SecItemCopyMatching(query.get(), &mut out);
+        if code != 0 {
+            return Err(code);
+        }
+        let data = Cf::own(out).ok_or(NOT_FOUND)?;
+        let n = CFDataGetLength(data.get()) as usize;
+        Ok(std::slice::from_raw_parts(CFDataGetBytePtr(data.get()), n).to_vec())
     }
     fn delete(&self) {
         unsafe {
-            if let Some(q) = self.query(&[]) {
-                SecItemDelete(q.get());
+            let Some(q) = self.query(&[]) else { return };
+            if matches!(SecItemDelete(q.get()), 0 | NOT_FOUND) {
+                return;
+            }
+            // Élément d'une autre version de l'app : SecItemDelete le refuse
+            // (-25244), et il bloquerait toute nouvelle connexion.
+            let mut out: Ref = std::ptr::null();
+            let found = self.query(&[(kSecReturnRef, kCFBooleanTrue)]);
+            if found.is_some_and(|q| SecItemCopyMatching(q.get(), &mut out) == 0) {
+                if let Some(item) = Cf::own(out) {
+                    SecKeychainItemDelete(item.get());
+                }
             }
         }
     }
@@ -148,11 +197,18 @@ fn provisional() -> std::path::PathBuf {
 pub fn protect(bytes: &[u8], save: bool) -> Result<Vec<u8>> {
     if save {
         store::write(bytes).ok_or(tr(TOKEN))?;
+        REFUSED.store(false, Ordering::Relaxed);
         return Ok(marker(bytes));
     }
-    let secret = store::read().ok_or(tr(TOKEN))?;
+    let secret = store::read().ok_or_else(|| {
+        tr(if REFUSED.load(Ordering::Relaxed) {
+            DENIED
+        } else {
+            AUTH
+        })
+    })?;
     if marker(&secret) != bytes {
-        return Err(tr(TOKEN).into());
+        return Err(tr(AUTH).into());
     }
     Ok(secret)
 }
@@ -194,6 +250,28 @@ mod tests {
         assert_ne!(a, b);
         assert_eq!(a, marker(b"jeton-un"));
         assert!(!String::from_utf8(a).unwrap().contains("jeton"));
+    }
+    /// Mise à jour de l'app : deux copies du programme de test, signées
+    /// différemment, écrivent tour à tour le même élément sans fenêtre.
+    #[test]
+    #[ignore = "Deux programmes signés différemment, voir le commentaire"]
+    fn another_build_can_replace_the_session() {
+        let item = Item::new("local.sillage.essai").unwrap();
+        match std::env::var("SILLAGE_ETAPE").as_deref() {
+            Ok("ancienne") => item.write(b"ancienne").unwrap(),
+            Ok("nouvelle") => {
+                unsafe {
+                    SecKeychainSetUserInteractionAllowed(0);
+                    assert!(item.copy().is_err_and(|e| e != NOT_FOUND));
+                }
+                item.write(b"nouvelle").unwrap();
+                assert_eq!(item.read().unwrap(), b"nouvelle");
+            }
+            _ => {
+                item.delete();
+                assert!(unsafe { item.copy() } == Err(NOT_FOUND));
+            }
+        }
     }
     #[test]
     #[ignore = "Écrit puis efface un élément de test dans le Trousseau"]

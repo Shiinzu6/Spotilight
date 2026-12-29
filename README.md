@@ -24,11 +24,13 @@ Big cover, slim banner or tiny: drag a corner and it adapts.
 
 ## Make it yours
 
-| Lavender | Mint |
+| Classic | Classic with pastel |
 |:---:|:---:|
-| ![Lavender pastel](docs/en/pastel-lavender.webp) | ![Mint pastel](docs/en/pastel-mint.webp) |
-| **Colours from the cover** | **Classic** |
-| ![Colours that follow the cover](docs/en/pastel-cover.webp) | ![Classic theme](docs/en/classic.webp) |
+| ![Classic theme](docs/en/classic.webp) | ![Classic theme with a lavender pastel](docs/en/classic-pastel.webp) |
+| **Night Glass** | **Night Glass with pastel** |
+| ![Night Glass theme](docs/en/glass.webp) | ![Night Glass with a lavender pastel](docs/en/pastel-lavender.webp) |
+| **Mint** | **Colours from the cover** |
+| ![Mint pastel](docs/en/pastel-mint.webp) | ![Colours that follow the cover](docs/en/pastel-cover.webp) |
 
 Any pastel hue, adjustable glass, resizable panels.
 

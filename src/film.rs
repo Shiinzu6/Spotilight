@@ -460,6 +460,7 @@ fn images() {
         ("pastel-mint", true, Some(0x9fe0c4), false, false),
         ("pastel-cover", true, Some(LAVENDER), true, false),
         ("classic", false, None, false, false),
+        ("classic-pastel", false, Some(LAVENDER), false, false),
         ("lyrics", true, Some(LAVENDER), true, true),
     ] {
         let mut a = demo(52., 6.);
@@ -582,7 +583,7 @@ impl Film {
             frame: Surface::new(W * 2, H * 2, |px| px.fill(0)).unwrap(),
             hits: vec![],
             file: std::io::BufWriter::new(std::fs::File::create(file).unwrap()),
-            size: (1600, 1000),
+            size: (1680, 1050),
             time: 0.,
             mouse: (860., 706.),
             press: 0.,
@@ -625,6 +626,15 @@ impl Film {
             axis[1] += pull / 60.;
             axis[0] += axis[1] / 60.;
         }
+        // Arrivée : la caméra se pose, l'image ne bouge plus d'un cheveu.
+        let near = |k: usize, d: f32| {
+            (self.camera[k][0] - goal[k]).abs() < d && self.camera[k][1].abs() < d * 8.
+        };
+        if near(0, 0.5) && near(1, 0.5) && near(2, 0.0008) {
+            self.camera = goal.map(|v| [v, 0.]);
+        }
+        let moving = self.camera.iter().any(|axis| axis[1] != 0.) || self.fade % 1. != 0.;
+        println!("image {}", u8::from(moving));
         self.press += (f32::from(u8::from(self.down)) - self.press) * 0.35;
         let (left, top, scale) = self.origin();
         let x = ((self.mouse.0 - left) * scale) as i32;
@@ -642,13 +652,15 @@ impl Film {
         };
         let mouse = Some((self.mouse.0, self.mouse.1, 1.5 - 0.22 * self.press));
         let mut image = vec![];
+        let glass = self.app.options.glass;
+        crate::glass::enable(glass);
         if self.fade < 1. {
             self.hits = draw(&self.app, &self.frame, hover);
             let shot = Shot {
                 ui: pixels(&self.frame),
                 size: (W * 2, H * 2),
                 area: MAIN,
-                glass: true,
+                glass,
                 mini: false,
                 camera,
                 mouse,
@@ -798,81 +810,87 @@ impl Film {
 #[ignore = "Film du README"]
 fn film() {
     let path = std::env::var_os("SILLAGE_FILM").expect("fichier");
-    let mut f = Film::new(path, demo(41., 2.9));
-    f.wait(0.6);
-    // Panneaux gauche et droit.
-    f.divide(Handle::Left, &[(292., 0.8), (90., 0.6), (424., 1.0)]);
-    f.divide(Handle::Right, &[(1112., 0.8), (980., 0.8)]);
-    f.wait(0.2);
-    // Recherche.
-    f.look(700., 200., 1.55);
-    f.click(Action::Global, 0.8);
-    f.wait(0.25);
-    for c in if english() { "mi" } else { "ma" }.chars() {
-        f.app.edit(&c.to_string());
-        f.wait(0.22);
-    }
-    f.app.submit();
-    f.app.online_tick();
-    f.wait(0.9);
-    let first = f.place(Action::SuggestPlay(0));
-    f.glide(first, 0.7);
-    f.wait(0.6);
-    f.app.clear_global();
-    f.app.act(Action::CloseMenu, 0, None);
-    // Couleurs, dans les Préférences.
-    f.look(1150., 240., 1.3);
-    f.click(Action::ProfileMenu, 0.7);
-    f.wait(0.25);
-    f.click(Action::Preferences, 0.45);
-    f.look(700., 430., 1.5);
-    f.wait(0.4);
-    let toggle = Action::Adjust(Setting::TogglePastel);
+    // Le thème Classique d'abord, comme dans Spotify.
+    let mut a = demo(41., 2.9);
+    a.options.glass = false;
+    a.options.pastel = None;
+    a.sync_pastel();
+    let mut f = Film::new(path, a);
+    f.mouse = (1180., 260.);
+    f.wait(0.5);
+    f.click(Action::ProfileMenu, 0.5);
+    f.wait(0.1);
+    f.click(Action::Preferences, 0.35);
+    f.look(700., 400., 1.3);
+    f.wait(0.15);
+    // Classique et pastel, puis verre et pastel.
+    f.click(Action::Adjust(Setting::TogglePastel), 0.5);
+    f.wait(0.7);
+    f.click(Action::Adjust(Setting::Glass), 0.5);
+    f.wait(0.8);
     for _ in 0..12 {
         if f.hits
             .iter()
-            .any(|h| h.action == toggle && h.rect.top > 400 && h.rect.bottom < 1000)
+            .any(|h| h.action == Action::PastelHue && h.rect.bottom < 1040)
         {
             break;
         }
         f.app.page.aim(70);
         f.wait(0.05);
     }
-    f.wait(0.3);
-    f.click(toggle, 0.6);
-    f.wait(0.5);
+    f.wait(0.25);
     let hue = f
         .hits
         .iter()
         .find(|h| h.action == Action::PastelHue)
-        .unwrap()
+        .expect("teinte")
         .rect;
     let x0 = LEFT + hue.left as f32 / 2. + 12.;
     let x1 = LEFT + hue.right as f32 / 2. - 12.;
     let y = TOP + (hue.top + hue.bottom) as f32 / 4.;
     f.glide((mix(x0, x1, 0.72), y), 0.5);
     f.down = true;
-    for i in 0..=130 {
-        let t = i as f32 / 130.;
+    for i in 0..=100 {
+        let t = i as f32 / 100.;
         let k = 0.72 - 0.62 * (0.5 - 0.5 * (t * std::f32::consts::PI).cos());
         f.mouse.0 = mix(x0, x1, k);
         f.app.act(Action::PastelHue, (k * 360.) as u64, None);
         f.step();
     }
     f.down = false;
-    f.wait(0.2);
-    f.click(Action::Adjust(Setting::FollowCover), 0.6);
-    f.wait(0.5);
+    f.wait(0.15);
+    f.click(Action::Adjust(Setting::FollowCover), 0.5);
+    f.wait(0.4);
     f.wide();
-    f.click(Action::Go(crate::catalog::View::Likes), 0.9);
-    f.wait(0.9);
+    f.click(Action::Go(crate::catalog::View::Likes), 0.7);
+    f.wait(0.5);
+    // Panneaux : le gauche finit en colonne fine et y reste.
+    f.divide(Handle::Left, &[(292., 0.7), (90., 0.6)]);
+    f.divide(Handle::Right, &[(1112., 0.7), (980., 0.7)]);
+    f.wait(0.2);
+    // Recherche.
+    f.look(700., 200., 1.5);
+    f.click(Action::Global, 0.7);
+    f.wait(0.2);
+    for c in if english() { "mi" } else { "ma" }.chars() {
+        f.app.edit(&c.to_string());
+        f.wait(0.2);
+    }
+    f.app.submit();
+    f.app.online_tick();
+    f.wait(0.6);
+    let first = f.place(Action::SuggestPlay(0));
+    f.glide(first, 0.6);
+    f.wait(0.5);
+    f.app.clear_global();
+    f.app.act(Action::CloseMenu, 0, None);
     // Paroles.
     f.look(1200., 560., 1.45);
     f.click(Action::FullPreview, 0.9);
     f.app.lyrics.follow();
     f.look(700., 400., 1.08);
     f.glide((1430., 826.), 1.2);
-    f.wait(3.6);
+    f.wait(3.);
     f.wide();
     f.click(Action::ExpandLyrics, 0.7);
     f.wait(1.3);

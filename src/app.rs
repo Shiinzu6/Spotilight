@@ -86,6 +86,8 @@ pub enum Action {
     CloseMenu,
     Preferences,
     Adjust(crate::preferences::Setting),
+    /// Installe la version proposée, sinon vérifie.
+    Update,
     EntityArtist,
     CurrentArtist,
     CurrentAlbum,
@@ -167,6 +169,7 @@ pub struct App {
     pub sleep_until: Option<Instant>,
     pub audio: crate::audio::Audio,
     pub options: crate::preferences::Options,
+    pub updater: crate::update::Updater,
     pub select_all: bool,
     pub expanded: bool,
     pub left_width: i32,
@@ -261,6 +264,7 @@ impl App {
             sleep_until: None,
             audio: crate::audio::Audio::load(),
             options: Default::default(),
+            updater: Default::default(),
             select_all: false,
             forward: vec![],
             expanded: true,
@@ -541,6 +545,9 @@ impl App {
             }
         }
         self.last_second = second;
+        dirty |= self
+            .updater
+            .tick(self.options.updates && !self.demo && !cfg!(test));
         if self.until.is_some_and(|t| Instant::now() > t) {
             self.notice.clear();
             self.until = None;
@@ -1312,6 +1319,10 @@ impl App {
             ProfileMenu | CloseMenu => {}
             Preferences => self.go(View::Preferences),
             Adjust(s) => self.apply_option(s),
+            Update if self.demo => self.tell(tr("Quitte l’aperçu pour mettre à jour Spotilight.")),
+            Update if self.updating() => {}
+            Update if self.updater.offered() => self.updater.install(),
+            Update => self.updater.check(),
             MoreTracks => self.more_tracks = !self.more_tracks,
             AllReleases => {
                 self.all_releases = !self.all_releases;

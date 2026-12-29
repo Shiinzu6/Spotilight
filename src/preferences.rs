@@ -6,6 +6,7 @@ use crate::{
     icons as g, jam,
     layout::TOP,
     ui::{Canvas, ACCENT, DIM, HOVER, TEXT},
+    update::Status,
 };
 use serde_json::Value;
 
@@ -42,6 +43,7 @@ pub enum Setting {
     Audio(usize, i32),
     DesktopLikes,
     Memory,
+    Updates,
     Notify,
     Now,
     Compact,
@@ -71,6 +73,8 @@ pub struct Options {
     pub font: u8,
     pub language: crate::langue::Choix,
     pub memory: bool,
+    /// Vérifier les mises à jour au démarrage puis chaque jour.
+    pub updates: bool,
     pub notify: bool,
     pub show_now: bool,
     pub quality_request: Option<std::sync::mpsc::Receiver<&'static str>>,
@@ -93,6 +97,7 @@ impl Default for Options {
             font: 0,
             language: None,
             memory: true,
+            updates: true,
             notify: false,
             show_now: false,
             quality_request: None,
@@ -133,6 +138,7 @@ impl Options {
         self.font = if v["font"] == 2 { 2 } else { 0 };
         self.language = crate::langue::choix(v["language"].as_str());
         self.memory = v["memory"].as_bool().unwrap_or(true);
+        self.updates = v["updates"].as_bool().unwrap_or(true);
         self.notify = v["notify"].as_bool().unwrap_or(false);
         self.show_now = v["show_now"].as_bool().unwrap_or(false);
     }
@@ -166,7 +172,10 @@ impl App {
         ]
         .into_iter()
         .chain(&mut self.guide.login_error)
-        {
+        .chain(match &mut self.updater.status {
+            Status::Failed(message) => Some(message),
+            _ => None,
+        }) {
             if let Some(texte) = crate::langue::relire(message) {
                 *message = texte.into();
             }
@@ -175,6 +184,32 @@ impl App {
             *message = crate::langue::relire(message).unwrap_or(message);
         }
         crate::platform::langue::relire_menus();
+    }
+    /// Vérification, téléchargement ou installation en cours : un clic attend.
+    pub fn updating(&self) -> bool {
+        use Status::*;
+        matches!(self.updater.status, Checking | Downloading(_) | Installing)
+    }
+    /// Texte du bouton de mise à jour, dans l'en-tête et les préférences.
+    pub fn update_label(&self) -> String {
+        match &self.updater.status {
+            _ if !self.updater.offered() => tr("Vérifier").into(),
+            Status::Downloading(n) => trf!("{n} %", n = n),
+            Status::Installing => tr("Installation…").into(),
+            Status::Failed(_) => tr("Réessayer").into(),
+            _ => tr("Mettre à jour").into(),
+        }
+    }
+    fn update_state(&self) -> String {
+        match &self.updater.status {
+            Status::Checking => tr("Vérification…").into(),
+            Status::Failed(message) => message.clone(),
+            _ if self.updater.offered() => {
+                trf!("Version {v} disponible", v = self.updater.version)
+            }
+            Status::Latest => tr("À jour").into(),
+            _ => tr("Pas encore vérifiée").into(),
+        }
     }
     pub fn apply_option(&mut self, s: Setting) {
         use Setting::*;
@@ -249,6 +284,7 @@ impl App {
                 }
             }
             Memory => self.options.memory = !self.options.memory,
+            Updates => self.options.updates = !self.options.updates,
             Notify => self.options.notify = !self.options.notify,
             Now => self.options.show_now = !self.options.show_now,
             Compact => {
@@ -363,7 +399,7 @@ fn theme_height(a: &App) -> i32 {
     base + 46 + if glass { 76 } else { 0 } + tint + if a.options.follow_cover { 0 } else { 144 }
 }
 pub fn bottom(a: &App) -> i32 {
-    TOP + 84 + theme_height(a) + HEAD * 5 + ROW * 23 + 118 + 44
+    TOP + 84 + theme_height(a) + HEAD * 6 + ROW * 25 + 118 + 44
 }
 
 fn api_status(burst: u64, quota: u64) -> String {
@@ -1062,6 +1098,21 @@ impl Canvas {
             trf!("{n} appels", n = calls)
         };
         self.text(right_x, cy - 19, v, 38, &calls, 15, 600, TEXT, DT_RIGHT);
+        section(self, &mut y, tr("Mises à jour"));
+        let cy = line(
+            self,
+            &mut y,
+            tr("Vérifier les mises à jour"),
+            if w < 460 {
+                tr("Rien ne s’installe sans ton accord.")
+            } else {
+                tr("Une fois par jour, sur GitHub. Rien ne s’installe sans ton accord.")
+            },
+        );
+        self.switch(right, cy, a.options.updates, Updates);
+        let version = trf!("Version {v}", v = env!("CARGO_PKG_VERSION"));
+        let cy = line(self, &mut y, &version, &a.update_state());
+        button(self, cy, &a.update_label(), Action::Update);
     }
     fn switch(&mut self, right: i32, cy: i32, on: bool, s: Setting) {
         if cy + 18 <= TOP || cy - 18 >= self.h - crate::layout::FOOT {

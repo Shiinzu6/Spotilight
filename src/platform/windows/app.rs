@@ -217,6 +217,9 @@ pub fn run() {
         if hwnd.is_null() {
             return;
         }
+        if !preview {
+            super::update::cleanup();
+        }
         set_window_icons(hwnd, GetDpiForWindow(hwnd));
         style_window(hwnd);
         let scene = if safe {

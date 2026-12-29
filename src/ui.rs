@@ -10,6 +10,8 @@ pub const H: i32 = 890;
 /// Place des boutons de fenêtre : à gauche sur Mac, à droite sous Windows.
 pub(crate) const LEAD: i32 = if cfg!(target_os = "macos") { 72 } else { 0 };
 pub(crate) const TRAIL: i32 = if cfg!(target_os = "macos") { 0 } else { 126 };
+/// Largeur du bouton de mise à jour, fixe pour ne pas bouger avec son texte.
+const UPDATE: i32 = 112;
 pub(crate) const BG: u32 = 0x000000;
 pub(crate) const CARD: u32 = 0x121212;
 pub(crate) const HOVER: u32 = 0x292929;
@@ -423,6 +425,34 @@ impl Canvas {
             _ => self.glyph(center, 31, g::CLOSE, 14, TEXT),
         }
     }
+    /// Champ de recherche de l'en-tête : bord gauche et largeur.
+    /// Il se resserre pour laisser sa place au bouton de mise à jour.
+    pub(crate) fn search_field(&self, a: &App) -> (i32, i32) {
+        let width = (self.w - 560).clamp(236, 474);
+        let shift = if TRAIL > 0 { (900 - self.w).max(0) } else { 0 };
+        let x = (self.w - width) / 2 + 28 - shift;
+        if !a.updater.offered() {
+            return (x, width);
+        }
+        (x, width.min(self.update_right() - UPDATE - 12 - x))
+    }
+    /// Bord droit du bouton de mise à jour, avant les icônes de l'en-tête.
+    fn update_right(&self) -> i32 {
+        self.w - TRAIL - if self.w >= 1040 { 158 } else { 118 }
+    }
+    /// Présent seulement si une version plus récente attend.
+    fn update_button(&mut self, a: &App, right: i32) {
+        if !a.updater.offered() {
+            return;
+        }
+        let x = right - UPDATE;
+        let hot = self.hover == Some(Update) && !a.updating();
+        let back = if hot { 0x444444 } else { 0x2a2a2a };
+        self.fill(x, 15, UPDATE, 32, 16, back);
+        let label = a.update_label();
+        self.text(x, 15, UPDATE, 32, &label, 13, 700, TEXT, DT_CENTER);
+        self.zone(x, 15, UPDATE, 32, Update);
+    }
     pub(crate) fn shell(&mut self, a: &App, left: i32) {
         let w = self.w;
         self.backdrop(a, left);
@@ -467,8 +497,7 @@ impl Canvas {
                 self.zone(x - 15, 11, 30, 40, act);
             }
         }
-        let width = (w - 560).clamp(236, 474);
-        let x = (w - width) / 2 + 28 - if TRAIL > 0 { (900 - w).max(0) } else { 0 };
+        let (x, width) = self.search_field(a);
         let enabled = a.ready() && !a.prefs && a.view != View::Login;
         self.fill(
             x - 56,
@@ -562,6 +591,7 @@ impl Canvas {
         } else {
             self.icon(x + width - 27, 31, g::SPOTIFY, 22, OpenDesktop, false);
         }
+        self.update_button(a, self.update_right());
         if w >= 1040 {
             self.icon(
                 w - TRAIL - 136,
@@ -1916,6 +1946,9 @@ impl Canvas {
         ));
         if !a.ready() {
             self.welcome(a);
+            // Aussi à l'accueil : une mise à jour peut débloquer la connexion.
+            let preview = a.engine.is_none() && a.guide.installing.is_none();
+            self.update_button(a, self.w - TRAIL - if preview { 198 } else { 34 });
             self.window_buttons(a);
         } else if a.large_lyrics() {
             if now_only {

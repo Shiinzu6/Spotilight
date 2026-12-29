@@ -48,6 +48,8 @@ You need **Spotify Premium** and a Mac with Apple Silicon (macOS 14.2+) or a 64-
 
 The warnings appear because the app has no paid signature.
 
+**Updates**: when a new version is out, one click in the app installs it; nothing is installed without you. Version 0.13.2 and older must be updated by hand one last time.
+
 ### First launch (about 5 minutes)
 
 1. Click **Install Soloist**, [Spotify's playback engine](https://developer.spotify.com/personal/documentation/soloist), and paste your key in the window that opens.
@@ -58,7 +60,7 @@ Keep your Soloist key and Client Secret to yourself. Soloist expires after 90 da
 
 ## Privacy
 
-No server, no tracking, no ads. Your data stays on your computer; the app only talks to Spotify and, for lyrics, [LRCLIB](https://lrclib.net). [Details](PRIVACY.md)
+No server, no tracking, no ads. Your data stays on your computer; the app only talks to Spotify, [LRCLIB](https://lrclib.net) for lyrics and GitHub for updates. [Details](PRIVACY.md)
 
 ## Build
 

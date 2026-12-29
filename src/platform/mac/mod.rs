@@ -15,6 +15,7 @@ pub mod secret;
 pub mod sys;
 mod tap;
 mod text;
+pub mod update;
 pub mod wave;
 pub mod window;
 pub use self::window as app;

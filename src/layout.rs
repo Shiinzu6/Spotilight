@@ -416,6 +416,7 @@ impl App {
             "font": self.options.font,
             "language": crate::langue::code(self.options.language),
             "memory": self.options.memory,
+            "updates": self.options.updates,
             "notify": self.options.notify,
             "show_now": self.options.show_now
         })

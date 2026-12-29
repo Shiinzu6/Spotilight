@@ -26,6 +26,7 @@ Everything is in `~/Library/Application Support/Sillage` on Mac and `%LOCALAPPDA
 | Spotify image servers (`scdn.co`, `spotifycdn.com`) | Covers | The image address |
 | Spotify Soloist | Playback and download of the engine | Managed by Spotify under its own terms |
 | LRCLIB (`lrclib.net`) | Lyrics, only when lyrics are visible and you have no local file | Title, artist, album and duration of the song. No Spotify identifier |
+| GitHub (`api.github.com`, `github.com`, `githubusercontent.com`) | Checking for a new version once a day, downloading it only when you click. Can be turned off in Preferences → **Check for updates** | The app version, in the technical header. No personal data |
 | Your local network | Finding Google Cast speakers when Connect is open | A standard discovery request |
 
 Like any website, these services see your IP address.
@@ -68,6 +69,7 @@ Tout est dans `~/Library/Application Support/Sillage` sur Mac et `%LOCALAPPDATA%
 | Serveurs d'images de Spotify (`scdn.co`, `spotifycdn.com`) | Pochettes | L'adresse de l'image |
 | Spotify Soloist | Lecture et téléchargement du moteur | Géré par Spotify selon ses conditions |
 | LRCLIB (`lrclib.net`) | Paroles, seulement si elles sont affichées et sans fichier local | Titre, artiste, album et durée. Aucun identifiant Spotify |
+| GitHub (`api.github.com`, `github.com`, `githubusercontent.com`) | Chercher une nouvelle version une fois par jour, la télécharger seulement si tu cliques. Désactivable dans Préférences → **Vérifier les mises à jour** | La version de l'app, dans l'en-tête technique. Aucune donnée personnelle |
 | Ton réseau local | Trouver les enceintes Google Cast quand Connect est ouvert | Une requête de découverte standard |
 
 Comme tout site web, ces services voient ton adresse IP.

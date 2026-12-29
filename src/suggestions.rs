@@ -45,8 +45,7 @@ impl Canvas {
             return;
         }
         // Même centre que le champ dans Canvas::shell, même sur une fenêtre étroite.
-        let field = (self.w - 560).clamp(236, 474);
-        let left = (self.w - field) / 2 + 28 - (900 - self.w).max(0);
+        let (left, field) = self.search_field(a);
         let w = (field + 56).clamp(420, 530).min(self.w - 24);
         let x = (left + (field - w) / 2).clamp(12, self.w - w - 12);
         let available = self.h - FOOT - TOP - 12;

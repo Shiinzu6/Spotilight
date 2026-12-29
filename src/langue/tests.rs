@@ -149,6 +149,8 @@ const LIBRES: &[(&str, &str)] = &[
     ),
     ("cast.rs", "cast group"),
     ("platform/mac/process.rs", "Terminal"),
+    // Dossier temporaire.
+    ("platform/mac/update.rs", "Spotilight-{:016x}"),
     ("platform/mac/window.rs", "Minimize"),
     ("platform/mac/window.rs", "None"),
     // Développement seulement.

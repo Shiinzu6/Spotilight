@@ -5,8 +5,9 @@ use objc2::{
 use objc2_foundation::*;
 use std::{
     sync::{
+        atomic::{AtomicUsize, Ordering},
         mpsc::{channel, Receiver, RecvTimeoutError, Sender},
-        Mutex,
+        Arc, Mutex,
     },
     time::{Duration, Instant},
 };
@@ -21,12 +22,15 @@ pub struct Reply {
     pub body: Vec<u8>,
     /// En-tête brut, lu uniquement sur une réponse 429.
     pub retry_after: Option<Vec<u16>>,
+    /// En-tête Location, lu uniquement sur une réponse 3xx.
+    pub location: Option<String>,
 }
 
 struct State {
     max: usize,
     body: Vec<u8>,
     too_large: bool,
+    received: Arc<AtomicUsize>,
     done: Option<Sender<Result<Reply, Failure>>>,
 }
 struct Transfer {
@@ -66,10 +70,16 @@ define_class!(
                         .then(|| r.valueForHTTPHeaderField(ns_string!("Retry-After")))
                         .flatten()
                         .map(|v| v.to_string().encode_utf16().collect());
+                    let location = (300..400)
+                        .contains(&status)
+                        .then(|| r.valueForHTTPHeaderField(ns_string!("Location")))
+                        .flatten()
+                        .map(|v| v.to_string());
                     Ok(Reply {
                         status,
                         body: std::mem::take(&mut s.body),
                         retry_after,
+                        location,
                     })
                 }
                 _ => Err(Failure::Network),
@@ -89,6 +99,7 @@ define_class!(
                 task.cancel();
             } else if !s.too_large {
                 s.body.extend(data.to_vec());
+                s.received.store(s.body.len(), Ordering::Relaxed);
             }
         }
     }
@@ -119,7 +130,8 @@ fn session(idle: f64) -> Session {
     config.setWaitsForConnectivity(false);
     Session(NSURLSession::sessionWithConfiguration(&config))
 }
-type Pending = (Task, Receiver<Result<Reply, Failure>>);
+/// Tâche, résultat, et octets déjà reçus.
+type Pending = (Task, Receiver<Result<Reply, Failure>>, Arc<AtomicUsize>);
 fn start(
     session: &Session,
     url: &str,
@@ -146,11 +158,13 @@ fn start(
         request.setHTTPBody(Some(&NSData::with_bytes(post.as_bytes())));
     }
     let (tx, rx) = channel();
+    let received = Arc::new(AtomicUsize::new(0));
     let delegate = Delegate::alloc().set_ivars(Transfer {
         state: Mutex::new(State {
             max,
             body: Vec::new(),
             too_large: false,
+            received: received.clone(),
             done: Some(tx),
         }),
     });
@@ -158,7 +172,7 @@ fn start(
     let task = session.0.dataTaskWithRequest(&request);
     task.setDelegate(Some(ProtocolObject::from_ref(&*delegate)));
     task.resume();
-    Some((Task(task), rx))
+    Some((Task(task), rx, received))
 }
 
 pub fn request(
@@ -187,11 +201,44 @@ fn fetch(
     objc2::rc::autoreleasepool(|_| {
         // Quinze secondes au plus sans recevoir d'octet, trente-sept en tout.
         let session = session(15.);
-        let (_task, rx) =
+        let (_task, rx, _) =
             start(&session, url, method, headers, post, MAX_REPLY).ok_or(Failure::Network)?;
         sent();
         rx.recv_timeout(Duration::from_secs(37))
             .unwrap_or(Err(Failure::Network))
+    })
+}
+
+/// GET d'un fichier d'au plus `max` octets, cinq minutes au plus, sans suivre de
+/// redirection. `progress` reçoit le nombre d'octets déjà reçus.
+pub fn download(
+    host: &str,
+    path: &str,
+    max: usize,
+    progress: &mut dyn FnMut(usize),
+) -> Result<Reply, Failure> {
+    pull(&format!("https://{host}{path}"), max, progress)
+}
+fn pull(url: &str, max: usize, progress: &mut dyn FnMut(usize)) -> Result<Reply, Failure> {
+    objc2::rc::autoreleasepool(|_| {
+        let session = session(15.);
+        let (_task, rx, received) =
+            start(&session, url, "GET", "", "", max).ok_or(Failure::Network)?;
+        let begin = Instant::now();
+        let mut shown = 0;
+        loop {
+            let reply = rx.recv_timeout(Duration::from_millis(100));
+            let now = received.load(Ordering::Relaxed);
+            if now != shown {
+                shown = now;
+                progress(now);
+            }
+            match reply {
+                Ok(reply) => return reply,
+                Err(RecvTimeoutError::Timeout) if begin.elapsed() < Duration::from_secs(300) => {}
+                Err(_) => return Err(Failure::Network),
+            }
+        }
     })
 }
 
@@ -214,7 +261,7 @@ impl Images {
         objc2::rc::autoreleasepool(|_| {
             let session = self.session.get_or_insert_with(|| session(4.));
             let url = format!("https://{host}/{resource}");
-            let (_task, rx) = start(session, &url, "GET", "", "", max)?;
+            let (_task, rx, _) = start(session, &url, "GET", "", "", max)?;
             let begin = Instant::now();
             loop {
                 match rx.recv_timeout(Duration::from_millis(40)) {
@@ -285,6 +332,7 @@ mod tests {
         let reply = fetch(&url, "GET", "", "", || {}).ok().unwrap();
         worker.join().unwrap();
         assert_eq!(reply.status, 302);
+        assert_eq!(reply.location.as_deref(), Some("http://127.0.0.1:1/"));
         let size = MAX_REPLY + 1;
         let mut answer =
             format!("HTTP/1.1 200 OK\r\nContent-Length: {size}\r\nConnection: close\r\n\r\n")
@@ -296,5 +344,48 @@ mod tests {
             Err(Failure::TooLarge)
         ));
         worker.join().unwrap();
+    }
+    #[test]
+    fn downloads_are_bounded_and_report_progress() {
+        let answer = |size: usize| {
+            let mut a =
+                format!("HTTP/1.1 200 OK\r\nContent-Length: {size}\r\nConnection: close\r\n\r\n")
+                    .into_bytes();
+            a.resize(a.len() + size, 7);
+            a
+        };
+        let (url, worker) = serve(answer(300_000));
+        let mut seen = Vec::new();
+        let reply = pull(&url, 300_000, &mut |n| seen.push(n)).ok().unwrap();
+        worker.join().unwrap();
+        assert_eq!((reply.status, reply.body.len()), (200, 300_000));
+        assert!(reply.location.is_none());
+        assert!(seen.is_sorted() && seen.last() == Some(&300_000));
+        let (url, worker) = serve(answer(300_001));
+        assert!(matches!(
+            pull(&url, 300_000, &mut |_| {}),
+            Err(Failure::TooLarge)
+        ));
+        worker.join().unwrap();
+        // Réponse coupée avant la fin : jamais rendue comme complète.
+        let mut cut = answer(300_000);
+        cut.truncate(1000);
+        let (url, worker) = serve(cut);
+        assert!(matches!(
+            pull(&url, 300_000, &mut |_| {}),
+            Err(Failure::Network)
+        ));
+        worker.join().unwrap();
+        // Redirection de GitHub : rendue à l'appelant, jamais suivie.
+        let (url, worker) = serve(
+            b"HTTP/1.1 302 Found\r\nLocation: https://exemple.test/a?b=c%20d\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_vec(),
+        );
+        let reply = pull(&url, 10, &mut |_| {}).ok().unwrap();
+        worker.join().unwrap();
+        assert_eq!(reply.status, 302);
+        assert_eq!(
+            reply.location.as_deref(),
+            Some("https://exemple.test/a?b=c%20d")
+        );
     }
 }

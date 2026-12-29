@@ -232,6 +232,20 @@ fn caption(a: &App, hit: Hit, x: i32, compact: bool) -> Option<(String, &'static
         TrackDots(_) => tr("Plus d’options"),
         ArtMode if a.immersive => tr("Afficher la pochette"),
         ArtMode => tr("Vue immersive"),
+        Update => {
+            let u = &a.updater;
+            return match &u.status {
+                crate::update::Status::Failed(message) => Some((message.clone(), "")),
+                _ if !u.offered() => None,
+                _ => Some((
+                    trf!(
+                        "Spotilight {v} est disponible. L’app se rouvrira toute seule.",
+                        v = u.version
+                    ),
+                    "",
+                )),
+            };
+        }
         ProfileMenu => tr("Profil"),
         Home => tr("Accueil"),
         NavBack => tr("Retour"),
@@ -322,7 +336,7 @@ impl Bubble {
         let measure = |s: &str, size, weight| {
             let px = lettering::paint(
                 probe.dc,
-                c.rect(0, 0, 320, HEIGHT),
+                c.rect(0, 0, 800, HEIGHT),
                 s,
                 c.px(size),
                 (size, weight),
@@ -436,6 +450,17 @@ fn placement(screen: (i32, i32), anchor: (i32, i32, i32), width: i32, t: f32) ->
     (x, y.clamp(8, (h - HEIGHT - 8).max(8)))
 }
 
+/// Infobulle entièrement ouverte, pour les images de contrôle.
+#[cfg(test)]
+pub fn show(c: &mut Canvas, a: &App, action: Action) {
+    reset();
+    let r = c.hits.iter().find(|h| h.action == action).unwrap().rect;
+    pointer((r.left + r.right) / 2, (r.top + r.bottom) / 2);
+    c.hover = Some(action);
+    STATE.with_borrow_mut(|s| (s.action, s.progress) = (c.hover, 1.));
+    paint(c, a);
+    reset();
+}
 pub fn paint(c: &mut Canvas, a: &App) {
     paint_in(c, a, None);
 }

@@ -1201,3 +1201,146 @@ fn desktop_likes_without_web() {
         .iter()
         .any(|h| h.action == Action::Adjust(Setting::DesktopLikes)));
 }
+
+/// Images avec SILLAGE_SNAPSHOTS, dans les deux langues et les deux thèmes.
+#[test]
+fn update_button_fits_everywhere() {
+    use crate::{render::Surface, update::Status};
+    let dir = std::env::var_os("SILLAGE_SNAPSHOTS").map(std::path::PathBuf::from);
+    let mut a = App::new(false);
+    a.act(Action::Demo, 0, None);
+    let states = [
+        ("propose", Status::Available),
+        ("recu", Status::Downloading(42)),
+        ("installe", Status::Installing),
+        ("echec", Status::Failed("Ton compte ne peut pas modifier Spotilight à cet endroit. Glisse-la dans un dossier à toi, puis rouvre-la.".into())),
+    ];
+    for (code, glass) in [("fr", false), ("fr", true), ("en", false), ("en", true)] {
+        a.options.language = crate::langue::choix(Some(code));
+        a.apply_language();
+        a.options.glass = glass;
+        crate::glass::enable(glass);
+        // La fenêtre de 790 px montre 850 px logiques.
+        for (w, h, scale) in [
+            (850, 597, 790. / 850.),
+            (900, 640, 1.),
+            (1040, 700, 1.),
+            (1400, 890, 1.),
+        ] {
+            for (name, page, state) in states.iter().map(|(n, s)| (*n, false, s)).chain([
+                ("absent", false, &Status::Latest),
+                ("accueil", false, &Status::Available),
+                ("preferences", true, &Status::Latest),
+                ("preferences-propose", true, &Status::Available),
+            ]) {
+                let offered = !name.ends_with("absent") && name != "preferences";
+                a.updater.version = if offered { "0.14.0" } else { "" }.into();
+                a.updater.status = state.clone();
+                a.demo = name != "accueil";
+                a.view = if page {
+                    crate::catalog::View::Preferences
+                } else {
+                    crate::catalog::View::Likes
+                };
+                a.page.jump(0);
+                a.fit(w, h);
+                a.page.jump(if page { a.page.max } else { 0 });
+                a.fit(w, h);
+                let px = |n: i32| (n as f32 * scale).round() as i32;
+                let frame = Surface::new(px(w), px(h), |v| v.fill(0)).unwrap();
+                let mut c = Canvas {
+                    dc: frame.dc,
+                    w,
+                    h,
+                    scale,
+                    hits: vec![],
+                    hover: None,
+                };
+                c.draw(&a);
+                let header = c.px(62);
+                let found: Vec<_> = c
+                    .hits
+                    .iter()
+                    .filter(|b| b.action == Action::Update)
+                    .map(|b| b.rect)
+                    .collect();
+                assert_eq!(found.len(), usize::from(offered) + usize::from(page));
+                if let Some(r) = found.iter().find(|r| r.bottom <= header) {
+                    for b in &c.hits {
+                        let o = b.rect;
+                        assert!(
+                            b.action == Action::Update
+                                || o.top >= header
+                                || o.right <= r.left
+                                || o.left >= r.right,
+                            "{:?} à {w}",
+                            b.action
+                        );
+                    }
+                }
+                let Some(dir) = &dir else { continue };
+                if offered && !page {
+                    crate::tips::show(&mut c, &a, Action::Update);
+                }
+                let mut file = b"BM".to_vec();
+                for n in [
+                    0,
+                    0,
+                    54,
+                    40,
+                    frame.w,
+                    -frame.h,
+                    1 | 32 << 16,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                ] {
+                    file.extend_from_slice(&n.to_le_bytes());
+                }
+                unsafe {
+                    GdiFlush();
+                    let bits = std::slice::from_raw_parts(frame.bits, (frame.w * frame.h) as usize);
+                    for p in bits {
+                        // Fond gris derrière le verre.
+                        let back = (74 * (255 - (p >> 24)) + 127) / 255 * 0x10101;
+                        let p = if glass { (p & 0xffffff) + back } else { *p };
+                        file.extend_from_slice(&p.to_le_bytes());
+                    }
+                }
+                let theme = if glass { "verre" } else { "classique" };
+                let name = format!("{name}-{theme}-{code}-{}.bmp", frame.w);
+                std::fs::write(dir.join(name), file).unwrap();
+            }
+        }
+    }
+    crate::glass::enable(false);
+}
+
+#[test]
+fn update_choice_is_saved_and_the_preview_stays_idle() {
+    use crate::{preferences::Options, update::Status};
+    let mut a = App::new(false);
+    a.demo = true;
+    assert!(a.options.updates);
+    a.apply_option(crate::preferences::Setting::Updates);
+    a.apply_option(crate::preferences::Setting::Reset);
+    let mut options = Options::default();
+    options.restore(&a.layout_value());
+    assert!(!options.updates);
+    options.restore(&serde_json::json!({}));
+    assert!(options.updates);
+    // Dans l'aperçu, un clic affiche seulement un message.
+    a.updater.version = "0.14.0".into();
+    a.act(Action::Update, 0, None);
+    assert!(!a.notice.is_empty() && a.updater.status == Status::Idle);
+    // Le message d'échec suit la langue.
+    a.updater.status = Status::Failed(crate::langue::tr("Service indisponible.").into());
+    a.apply_option(crate::preferences::Setting::Language(-1));
+    assert_eq!(
+        a.updater.status,
+        Status::Failed("Service unavailable.".into())
+    );
+}

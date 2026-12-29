@@ -10,5 +10,6 @@ pub mod jam;
 pub mod langue;
 pub mod process;
 pub mod secret;
+pub mod update;
 pub mod wave;
 pub use windows_sys::Win32 as sys;

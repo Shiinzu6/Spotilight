@@ -64,6 +64,7 @@ mod ripple;
 #[cfg(test)]
 mod screens;
 mod ui;
+mod update;
 use crate::platform::{
     app::{clipboard, copy_text, fallback, open_url, precise_wheel, wheel_step},
     sys::{
@@ -663,6 +664,9 @@ impl Window {
                 }
             }
             WM_TIMER => {
+                if self.app.updater.take_quit() {
+                    PostMessageW(hwnd, WM_SYSCOMMAND, SC_CLOSE as usize, 0);
+                }
                 let changed = self.app.tick() | tips::tick(self.hover);
                 let visible = IsIconic(hwnd) == 0 && !self.pip.active();
                 if let Some(start) = ripple::toggle(&self.app, visible) {
@@ -1418,4 +1422,5 @@ impl Window {
 }
 fn main() {
     platform::app::run();
+    platform::update::finish();
 }

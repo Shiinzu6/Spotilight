@@ -3,6 +3,7 @@ use crate::ui::wide;
 use std::{
     ffi::c_void,
     ptr::{null, null_mut},
+    time::{Duration, Instant},
 };
 use windows_sys::Win32::Networking::WinHttp::*;
 
@@ -16,6 +17,8 @@ pub struct Reply {
     pub body: Vec<u8>,
     /// En-tête brut, lu uniquement sur une réponse 429.
     pub retry_after: Option<Vec<u16>>,
+    /// En-tête Location, lu uniquement sur une réponse 3xx.
+    pub location: Option<String>,
 }
 
 struct Handle(*mut c_void);
@@ -51,6 +54,31 @@ fn retry_after(request: *mut c_void) -> Option<Vec<u16>> {
     buffer.get(..bytes as usize / 2).map(<[u16]>::to_vec)
 }
 
+/// En-tête Location, de longueur libre : les adresses signées sont longues.
+fn location(request: *mut c_void) -> Option<String> {
+    let mut bytes = 0u32;
+    let query = |buffer: *mut c_void, bytes: &mut u32| unsafe {
+        WinHttpQueryHeaders(
+            request,
+            WINHTTP_QUERY_LOCATION,
+            null(),
+            buffer,
+            bytes,
+            null_mut(),
+        )
+    };
+    // Premier appel sans tampon : Windows donne la taille, zéro final compris.
+    query(null_mut(), &mut bytes);
+    if !(2..=65536).contains(&bytes) {
+        return None;
+    }
+    let mut buffer = vec![0u16; bytes.div_ceil(2) as usize];
+    if query(buffer.as_mut_ptr().cast(), &mut bytes) == 0 {
+        return None;
+    }
+    String::from_utf16(buffer.get(..bytes as usize / 2)?).ok()
+}
+
 pub fn request(
     host: &str,
     method: &str,
@@ -59,9 +87,47 @@ pub fn request(
     post: &str,
     sent: impl FnOnce(),
 ) -> Result<Reply, Failure> {
+    exchange(host, method, path, headers, post, sent, MAX_REPLY, None)
+}
+
+/// GET d'un fichier d'au plus `max` octets, cinq minutes au plus, sans suivre de
+/// redirection. `progress` reçoit le nombre d'octets déjà reçus.
+pub fn download(
+    host: &str,
+    path: &str,
+    max: usize,
+    progress: &mut dyn FnMut(usize),
+) -> Result<Reply, Failure> {
+    let end = Instant::now() + Duration::from_secs(300);
+    let headers = "Accept: */*\r\n";
+    exchange(
+        host,
+        "GET",
+        path,
+        headers,
+        "",
+        || {},
+        max,
+        Some((end, progress)),
+    )
+}
+
+/// `long` : heure limite et suivi d'un téléchargement.
+#[allow(clippy::too_many_arguments)]
+fn exchange(
+    host: &str,
+    method: &str,
+    path: &str,
+    headers: &str,
+    post: &str,
+    sent: impl FnOnce(),
+    max: usize,
+    mut long: Option<(Instant, &mut dyn FnMut(usize))>,
+) -> Result<Reply, Failure> {
     let mut data = Vec::new();
     let mut status = 0u32;
     let mut retry = None;
+    let mut target = None;
     let handle = |p| Handle::new(p).ok_or(Failure::Network);
     unsafe {
         let s = handle(WinHttpOpen(
@@ -116,25 +182,45 @@ pub fn request(
         if status == 429 {
             retry = retry_after(r.0);
         }
+        if (300..400).contains(&status) {
+            target = location(r.0);
+        }
         let mut buf = [0u8; 16384];
         loop {
             let mut n = 0;
-            if WinHttpReadData(r.0, buf.as_mut_ptr().cast(), buf.len() as u32, &mut n) == 0 {
+            let mut wanted = buf.len() as u32;
+            if let Some((end, _)) = &long {
+                // Attend au plus 15 s les premiers octets et ne lit qu'eux, pour
+                // revenir souvent contrôler l'heure limite.
+                let mut ready = 0;
+                if Instant::now() >= *end || WinHttpQueryDataAvailable(r.0, &mut ready) == 0 {
+                    return Err(Failure::Network);
+                }
+                if ready == 0 {
+                    break;
+                }
+                wanted = wanted.min(ready);
+            }
+            if WinHttpReadData(r.0, buf.as_mut_ptr().cast(), wanted, &mut n) == 0 {
                 return Err(Failure::Network);
             }
             if n == 0 {
                 break;
             }
-            if data.len() + n as usize > MAX_REPLY {
+            if data.len() + n as usize > max {
                 return Err(Failure::TooLarge);
             }
             data.extend_from_slice(&buf[..n as usize]);
+            if let Some((_, progress)) = &mut long {
+                progress(data.len());
+            }
         }
     }
     Ok(Reply {
         status,
         body: data,
         retry_after: retry,
+        location: target,
     })
 }
 
@@ -240,7 +326,7 @@ mod tests {
         time::Duration,
     };
     #[test]
-    fn spotify_quota_header_through_winhttp() {
+    fn quota_and_location_headers_through_winhttp() {
         let server = TcpListener::bind("127.0.0.1:0").unwrap();
         let port = server.local_addr().unwrap().port();
         let worker = thread::spawn(move || {
@@ -255,7 +341,8 @@ mod tests {
                 input.push(byte[0]);
                 assert!(input.len() < 16384);
             }
-            client.write_all(b"HTTP/1.1 429 Too Many Requests\r\nRetry-After: 57968\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").unwrap();
+            let target = format!("https://example.com/{}", "a".repeat(3000));
+            client.write_all(format!("HTTP/1.1 429 Too Many Requests\r\nRetry-After: 57968\r\nLocation: {target}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").as_bytes()).unwrap();
         });
         unsafe {
             let s = Handle::new(WinHttpOpen(
@@ -284,6 +371,8 @@ mod tests {
                 crate::account::parse_retry_after(&retry_after(r.0).unwrap()),
                 Some(57968)
             );
+            let target = location(r.0).unwrap();
+            assert!(target.starts_with("https://example.com/a") && target.len() == 3020);
         }
         worker.join().unwrap();
     }

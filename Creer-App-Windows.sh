@@ -29,7 +29,8 @@ cargo build --release --locked --target "$cible" --target-dir target/win
 exe="target/win/$cible/release/sillage.exe"
 # Sur GitHub, l'utilisateur s'appelle « runner » : ne chercher que son dossier.
 qui=$(id -un); [ -z "${CI:-}" ] || qui=$HOME
-if grep -aqiF -e "$qui" -e "$HOME" "$exe"; then
+# L'adresse publique du dépôt, qui sert aux mises à jour, est permise.
+if LC_ALL=C sed 's|/Shiinzu6/Spotilight||g' "$exe" | grep -aqiF -e "$qui" -e "$HOME"; then
     echo "Le nom d'utilisateur apparaît dans l'app." >&2
     exit 1
 fi

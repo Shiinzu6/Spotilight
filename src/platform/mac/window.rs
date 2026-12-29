@@ -18,7 +18,9 @@ use objc2::{
 };
 use objc2_app_kit::*;
 use objc2_foundation::*;
-use objc2_quartz_core::{kCAGravityTopLeft, CADisplayLink, CAFrameRateRange, CALayer};
+use objc2_quartz_core::{
+    kCAGravityTopLeft, CADisplayLink, CAFrameRateRange, CALayer, CATransaction,
+};
 use std::{
     cell::{Cell, OnceCell, RefCell},
     ptr::null_mut,
@@ -264,6 +266,8 @@ struct Host {
     notch: Cell<i32>,
     header: Cell<f64>,
     marked: RefCell<String>,
+    /// Verrou d'instance, gardé jusqu'à la fermeture.
+    lock: Cell<Option<std::fs::File>>,
 }
 thread_local! { static HOST: Host = Host::default(); }
 static QUIT: AtomicBool = AtomicBool::new(false);
@@ -317,6 +321,10 @@ fn command(which: u32) {
     match which & 0xfff0 {
         SC_MINIMIZE => window.miniaturize(None),
         SC_MAXIMIZE | SC_RESTORE => window.zoom(None),
+        // Mise à jour prête : quitter vraiment, au lieu de masquer la fenêtre.
+        SC_CLOSE if super::update::ready() => {
+            NSApplication::sharedApplication(window.mtm()).terminate(None)
+        }
         SC_CLOSE => window.performClose(None),
         _ => {}
     }
@@ -929,12 +937,23 @@ define_class!(
         }
         #[unsafe(method(applicationWillTerminate:))]
         fn terminating(&self, _: &NSNotification) {
-            // Libère le moteur : Soloist s'arrête avec Sillage.
-            WINDOW.with(|w| {
-                if let Ok(mut w) = w.try_borrow_mut() {
-                    *w = None;
+            let update = super::update::ready();
+            if update {
+                // Le remplacement dure quelques secondes : ne rien laisser à l'écran.
+                let app = NSApplication::sharedApplication(self.mtm());
+                for w in app.windows() {
+                    w.orderOut(None);
                 }
-            });
+                app.setActivationPolicy(NSApplicationActivationPolicy::Prohibited);
+                CATransaction::flush();
+            }
+            // Libère le moteur : Soloist s'arrête avec Sillage.
+            let stopped = WINDOW.with(|w| w.try_borrow_mut().map(|mut w| *w = None).is_ok());
+            // `terminate:` finit par `exit` : `run()` ne revient pas jusqu'à `main`.
+            if update && stopped {
+                HOST.with(|h| h.lock.take());
+                super::update::finish();
+            }
         }
         #[unsafe(method(applicationSupportsSecureRestorableState:))]
         fn secure(&self, _: &NSApplication) -> bool {
@@ -1420,6 +1439,7 @@ pub fn run() {
             signal(n, stopped);
         }
         if !preview {
+            super::update::cleanup();
             super::secret::adopt();
         }
         let app = NSApplication::sharedApplication(m);
@@ -1436,8 +1456,8 @@ pub fn run() {
         HOST.with(|h| {
             let _ = h.delegate.set(delegate);
             let _ = h.activity.set(activity);
+            h.lock.set(lock);
         });
         app.run();
     }
-    drop(lock);
 }

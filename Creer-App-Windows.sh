@@ -38,7 +38,7 @@ trap 'rm -rf "$dossier"' EXIT
 mkdir "$dossier/Spotilight"
 cp "$exe" "$dossier/Spotilight/Spotilight.exe"
 # Bloc-notes : BOM et fins de ligne Windows.
-{ printf '\357\273\277'; sed 's/$/\r/' mac/A-lire-Windows.txt; } >"$dossier/Spotilight/Lisez-moi - Read me.txt"
+{ printf '\357\273\277'; sed 's/$/\r/' mac/A-lire-Windows.txt; } >"$dossier/Spotilight/Read me.txt"
 python3 outils/licences.py "$cible" "$dossier/Spotilight/Licences.txt" assets/glass/LICENSES.txt \
     "$outils/$nom/LICENSE.TXT" "$(rustc --print sysroot)/share/doc/rust/licenses/MIT.txt"
 rm -f target/Spotilight-Windows.zip

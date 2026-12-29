@@ -20,8 +20,7 @@ func draw() {
     let all = NSRect(origin: .zero, size: size)
     NSGradient(colorsAndLocations: (color(0x5b6fd6), 0), (color(0x8a68c4), 0.52), (color(0xb8639f), 1))!
         .draw(in: all, angle: 20)
-    text("Drag Spotilight into Applications", 34, 21, .semibold, 1)
-    text("Glisse Spotilight dans Applications", 64, 13, .regular, 0.85)
+    text("Drag Spotilight into Applications", 44, 22, .semibold, 1)
     // Flèche entre les deux icônes, centrées à 195 de haut.
     let arrow = NSBezierPath()
     arrow.move(to: NSPoint(x: 290, y: 195))
@@ -36,9 +35,8 @@ func draw() {
     arrow.stroke()
     // Avertissement de macOS au premier lancement.
     color(0x1c1440, 0.30).setFill()
-    NSBezierPath(roundedRect: NSRect(x: 60, y: 324, width: 540, height: 56), xRadius: 14, yRadius: 14).fill()
-    text("Blocked by macOS? System Settings → Privacy & Security → Open Anyway", 333, 12, .medium, 1)
-    text("Bloquée par macOS ? Réglages Système → Confidentialité et sécurité → Ouvrir quand même", 353, 11, .regular, 0.85)
+    NSBezierPath(roundedRect: NSRect(x: 60, y: 332, width: 540, height: 40), xRadius: 14, yRadius: 14).fill()
+    text("Blocked by macOS? System Settings → Privacy & Security → Open Anyway", 343, 13, .medium, 1)
 }
 let reps = [1, 2].map { scale -> NSBitmapImageRep in
     let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 660 * scale, pixelsHigh: 440 * scale,

@@ -17,9 +17,9 @@ Et aussi : recherche, file d'attente, historique, mini-lecteur, Spotify Connect,
 
 | Lavande | Menthe |
 |:---:|:---:|
-| ![Pastel lavande](docs/fr/pastel-lavender.webp) | ![Pastel menthe](docs/fr/pastel-mint.jpg) |
+| ![Pastel lavande](docs/fr/pastel-lavender.webp) | ![Pastel menthe](docs/fr/pastel-mint.webp) |
 | **Couleurs de la pochette** | **Classique** |
-| ![Couleurs qui suivent la pochette](docs/fr/pastel-cover.webp) | ![Thème Classique](docs/fr/classic.jpg) |
+| ![Couleurs qui suivent la pochette](docs/fr/pastel-cover.webp) | ![Thème Classique](docs/fr/classic.webp) |
 
 Toutes les teintes pastel, un verre réglable, des panneaux redimensionnables.
 

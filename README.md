@@ -17,9 +17,9 @@ Also: search, queue, history, mini player, Spotify Connect, English and French.
 
 | Lavender | Mint |
 |:---:|:---:|
-| ![Lavender pastel](docs/en/pastel-lavender.webp) | ![Mint pastel](docs/en/pastel-mint.jpg) |
+| ![Lavender pastel](docs/en/pastel-lavender.webp) | ![Mint pastel](docs/en/pastel-mint.webp) |
 | **Colours from the cover** | **Classic** |
-| ![Colours that follow the cover](docs/en/pastel-cover.webp) | ![Classic theme](docs/en/classic.jpg) |
+| ![Colours that follow the cover](docs/en/pastel-cover.webp) | ![Classic theme](docs/en/classic.webp) |
 
 Any pastel hue, adjustable glass, resizable panels.
 

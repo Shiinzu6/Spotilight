@@ -1,5 +1,5 @@
 #!/bin/sh
-# Crée target/Spotilight.dmg, prêt à donner : l'app, un raccourci Applications et le mode d'emploi.
+# Crée target/Spotilight.dmg, prêt à donner : une fenêtre où glisser l'app dans Applications.
 # Soloist n'y est pas : Spotify interdit de le redistribuer, l'app le télécharge chez Spotify.
 set -eu
 cd "$(dirname "$0")"
@@ -21,12 +21,5 @@ if grep -raqF -e "$qui" -e "$HOME" "$app"; then
     echo "Le nom d'utilisateur apparaît dans l'app." >&2
     exit 1
 fi
-dossier=$(mktemp -d "${TMPDIR:-/tmp}/spotilight.XXXXXX")
-trap 'rm -rf "$dossier"' EXIT
-ditto --norsrc --noextattr "$app" "$dossier/Spotilight.app"
-codesign --verify --strict "$dossier/Spotilight.app"
-cp mac/A-lire.txt "$dossier/Lisez-moi - Read me.txt"
-ln -s /Applications "$dossier/Applications"
-hdiutil create -quiet -ov -fs HFS+ -format UDZO -volname Spotilight -srcfolder "$dossier" target/Spotilight.dmg
-hdiutil verify -quiet target/Spotilight.dmg
+python3 outils/dmg.py "$app" target/Spotilight.dmg
 echo "Prêt : target/Spotilight.dmg"

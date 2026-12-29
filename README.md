@@ -3,15 +3,24 @@
 <p align="center">A light, native Spotify player for Mac and Windows, written in Rust.</p>
 <p align="center"><a href="../../releases/latest"><b>Download</b></a> · <a href="#install">Install</a> · <a href="PRIVACY.md">Privacy</a> · <a href="README.fr.md">Français</a></p>
 
-![Spotilight in Night Glass](docs/en/glass.webp)
+<p align="center"><a href="https://github.com/Shiinzu6/Spotilight/blob/media/main-en.mp4"><img src="https://raw.githubusercontent.com/Shiinzu6/Spotilight/media/main-en.webp" alt="Resizing the panels, searching, changing colours and opening full-screen lyrics in Spotilight" width="100%"></a></p>
+
+<p align="center"><sub>Demo library: songs, covers and lyrics are invented. Click a video for the sharp version.</sub></p>
 
 - **DJ**: start Spotify's DJ in one click, right in the player.
 - **Blends**: your Blends with their songs, and who added what. Found automatically from the Spotify desktop app, or added with a link.
+- **Mini player**: stays on top of your windows, at the size you want.
 - **Synced lyrics**, up to full screen.
 - **Live Silk**: a ribbon that moves with your music.
 - **Light**: no web browser inside, about 180 MB of memory while playing.
 
-Also: search, queue, history, mini player, Spotify Connect, English and French.
+Also: search, queue, history, Spotify Connect, English and French.
+
+## Mini player
+
+<p align="center"><a href="https://github.com/Shiinzu6/Spotilight/blob/media/mini-en.mp4"><img src="https://raw.githubusercontent.com/Shiinzu6/Spotilight/media/mini-en.webp" alt="The mini player going from large to a thin banner, then moving over another window" width="100%"></a></p>
+
+Big cover, slim banner or tiny: drag a corner and it adapts.
 
 ## Make it yours
 
@@ -26,8 +35,6 @@ Any pastel hue, adjustable glass, resizable panels.
 ## Full-screen lyrics
 
 ![Full-screen synced lyrics](docs/en/lyrics.webp)
-
-<sub>Demo library: songs, covers and lyrics are invented.</sub>
 
 ## Install
 

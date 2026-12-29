@@ -3,15 +3,24 @@
 <p align="center">Un lecteur Spotify léger et natif pour Mac et Windows, écrit en Rust.</p>
 <p align="center"><a href="../../releases/latest"><b>Télécharger</b></a> · <a href="#installer">Installer</a> · <a href="PRIVACY.md#français">Vie privée</a> · <a href="README.md">English</a></p>
 
-![Spotilight en Glass Nuit](docs/fr/glass.webp)
+<p align="center"><a href="https://github.com/Shiinzu6/Spotilight/blob/media/main-fr.mp4"><img src="https://raw.githubusercontent.com/Shiinzu6/Spotilight/media/main-fr.webp" alt="Panneaux redimensionnés, recherche, couleurs et paroles en plein écran dans Spotilight" width="100%"></a></p>
+
+<p align="center"><sub>Bibliothèque de démonstration : titres, pochettes et paroles sont inventés. Clique sur une vidéo pour la version nette.</sub></p>
 
 - **Le DJ** : lance le DJ de Spotify en un clic, directement dans le lecteur.
 - **Les Blends** : tes Blends avec leurs titres, et qui a ajouté quoi. Retrouvés automatiquement grâce à l'app Spotify de l'ordinateur, ou ajoutés avec un lien.
+- **Le mini-lecteur** : il reste au-dessus de tes fenêtres, à la taille que tu veux.
 - **Les paroles synchronisées**, jusqu'au plein écran.
 - **Soie Live** : un ruban qui bouge avec ta musique.
 - **Léger** : pas de navigateur web à l'intérieur, environ 180 Mo de mémoire pendant la lecture.
 
-Et aussi : recherche, file d'attente, historique, mini-lecteur, Spotify Connect, français et anglais.
+Et aussi : recherche, file d'attente, historique, Spotify Connect, français et anglais.
+
+## Mini-lecteur
+
+<p align="center"><a href="https://github.com/Shiinzu6/Spotilight/blob/media/mini-fr.mp4"><img src="https://raw.githubusercontent.com/Shiinzu6/Spotilight/media/mini-fr.webp" alt="Le mini-lecteur passe du grand format au bandeau, puis se déplace au-dessus d'une autre fenêtre" width="100%"></a></p>
+
+Grande pochette, bandeau ou tout petit : tire un coin et il s'adapte.
 
 ## À ton goût
 
@@ -26,8 +35,6 @@ Toutes les teintes pastel, un verre réglable, des panneaux redimensionnables.
 ## Paroles en plein écran
 
 ![Paroles synchronisées en plein écran](docs/fr/lyrics.webp)
-
-<sub>Bibliothèque de démonstration : titres, pochettes et paroles sont inventés.</sub>
 
 ## Installer
 

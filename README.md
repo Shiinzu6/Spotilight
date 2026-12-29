@@ -3,81 +3,60 @@
 <p align="center">A light, native Spotify player for Mac and Windows, written in Rust.</p>
 <p align="center"><a href="../../releases/latest"><b>Download</b></a> · <a href="#install">Install</a> · <a href="PRIVACY.md">Privacy</a> · <a href="README.fr.md">Français</a></p>
 
-![Spotilight with its demo library](docs/player.png)
+![Spotilight in Night Glass](docs/en/glass.jpg)
 
-No web browser inside: the window is drawn directly by the app. Sound comes from [Spotify Soloist](https://developer.spotify.com/personal/documentation/soloist), Spotify's own playback engine.
+- **DJ**: start Spotify's DJ in one click, right in the player.
+- **Blends**: your Blends with their songs, and who added what. Found automatically from the Spotify desktop app, or added with a link.
+- **Synced lyrics**, up to full screen.
+- **Live Silk**: a ribbon that moves with your music.
+- **Light**: no web browser inside, about 180 MB of memory while playing.
 
-> Spotilight is an independent project. It is not made, endorsed or supported by Spotify.
+Also: search, queue, history, mini player, Spotify Connect, English and French.
 
-## What it does
+## Make it yours
 
-- **Your library**: liked songs, playlists, albums, artists and search.
-- **Playback**: queue, shuffle, repeat, history, audio output and volume normalization.
-- **Night Glass**: a translucent window with adjustable opacity, plus pastel colours that can follow the cover.
-- **Live Silk**: a ribbon behind the controls that moves with the music.
-- **Mini player** that stays on top.
-- **Lyrics**: your own LRC files, or synced lyrics from [LRCLIB](https://lrclib.net).
-- **Spotify Connect**: send playback to your other devices.
-- **English and French**: follows your system language, and you can change it in Preferences.
+| Lavender | Mint |
+|:---:|:---:|
+| ![Lavender pastel](docs/en/pastel-lavender.jpg) | ![Mint pastel](docs/en/pastel-mint.jpg) |
+| **Colours from the cover** | **Classic** |
+| ![Colours that follow the cover](docs/en/pastel-cover.jpg) | ![Classic theme](docs/en/classic.jpg) |
 
-![Preferences](docs/preferences.png)
+Any pastel hue, adjustable glass, resizable panels.
 
-## What you need
+## Full-screen lyrics
 
-- A **Spotify Premium** account.
-- A Mac with Apple Silicon and macOS 14.2 or later, or a 64-bit PC with Windows 11.
-- About five minutes for the first setup. Spotify asks every user to create their own free keys, so the app cannot do this step for you.
+![Full-screen synced lyrics](docs/en/lyrics.jpg)
+
+<sub>Demo library: songs, covers, lyrics and wallpaper are invented.</sub>
 
 ## Install
 
-### Mac
+You need **Spotify Premium** and a Mac with Apple Silicon (macOS 14.2+) or a 64-bit PC with Windows 11.
 
-1. Download `Spotilight.dmg` from [Releases](../../releases/latest), open it and drag Spotilight to Applications.
-2. Open it. macOS blocks it the first time because the app is not notarized by Apple.
-3. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+**Mac**: open [`Spotilight.dmg`](../../releases/latest/download/Spotilight.dmg) and drag the app to Applications. If macOS blocks it, go to **System Settings → Privacy & Security → Open Anyway**.
 
-### Windows
+**Windows**: extract [`Spotilight-Windows.zip`](../../releases/latest/download/Spotilight-Windows.zip) and open `Spotilight.exe`. If Windows warns you, click **More info → Run anyway**.
 
-1. Download `Spotilight-Windows.zip` from [Releases](../../releases/latest), extract it and open `Spotilight.exe`.
-2. If Windows shows “Windows protected your PC”, click **More info**, then **Run anyway**. The app is not signed.
+The warnings appear because the app has no paid signature.
 
-`SHA256SUMS.txt` in each release lets you check your download.
+### First launch (about 5 minutes)
 
-### First launch
+1. Click **Install Soloist**, [Spotify's playback engine](https://developer.spotify.com/personal/documentation/soloist), and paste your key in the window that opens.
+2. In Spotify, play a song and choose **Spotilight** in the device list.
+3. For your likes and playlists, create an app in the [Spotify dashboard](https://developer.spotify.com/dashboard) with the redirect URI `http://127.0.0.1:8898/callback`, then paste its **Client ID** in Spotilight.
 
-1. **Sound.** Click **Install Soloist**: it is downloaded from Spotify and its signature is checked. Get your key from Spotify and paste it in the Soloist window that opens. Never share this key.
-2. **Pairing.** Open Spotify on the same network, play a song, open the device list and choose **Spotilight**.
-3. **Library (optional).** To see your likes and playlists, create an app in the [Spotify dashboard](https://developer.spotify.com/dashboard) with the redirect URI `http://127.0.0.1:8898/callback`, then paste its **Client ID** in Spotilight. Never paste the Client Secret.
-
-Spotify limits how many requests each account can make. When the limit is reached, Spotilight waits and tells you when it will try again.
+Keep your Soloist key and Client Secret to yourself. Soloist expires after 90 days: just install it again.
 
 ## Privacy
 
-There is no Spotilight server, no account, no analytics and no advertising. Your data stays on your computer, and the app talks to Spotify and, for lyrics, to LRCLIB. [The full list is here](PRIVACY.md).
+No server, no tracking, no ads. Your data stays on your computer; the app only talks to Spotify and, for lyrics, [LRCLIB](https://lrclib.net). [Details](PRIVACY.md)
 
-## Good to know
+## Build
 
-- Playback needs Spotify Premium, and Soloist builds expire after 90 days. Install it again when that happens.
-- Some features go further than Spotify's public API: starting a Jam operates the Spotify desktop app, and liked songs or Blends can be read from its local files, without changing them. Spotify may change or restrict these at any time, as well as access to its services. You use Spotilight at your own risk.
-
-## Build it yourself
-
-You need [Rust](https://rustup.rs). One codebase serves both systems.
-
-```sh
-# Mac: needs the Xcode command line tools
-./Creer-App-Mac.sh          # target/Spotilight.app
-./Creer-Paquet-Mac.sh       # target/Spotilight.dmg
-./Creer-App-Windows.sh      # target/Spotilight-Windows.zip, built from the Mac
-
-# Windows: needs the Visual Studio C++ build tools
-cargo build --release
-```
-
-`cargo run --release -- --apercu` opens the app with a demo library, without an account. Run the tests with `cargo test`. The code and its comments are in French.
+With [Rust](https://rustup.rs): `./Creer-App-Mac.sh` on Mac (`./Creer-App-Windows.sh` builds the Windows version from the Mac), or `cargo build --release` on Windows. Try the demo with `cargo run --release -- --apercu`.
 
 ## License
 
-The code is under the [MIT license](LICENSE). Icons come from Lucide, Heroicons and Remix Icon, under [their own licenses](assets/glass/LICENSES.txt).
+[MIT](LICENSE) for the code, [other licenses](assets/glass/LICENSES.txt) for the icons.
 
-Spotify and its logo are trademarks of Spotify AB. They only show where the content comes from and are not covered by the MIT license.
+Independent project, not made or endorsed by Spotify. Spotify and its logo are trademarks of Spotify AB. Starting a Jam operates the Spotify desktop app, and Blends and likes can be read from its local files. Spotify may restrict this at any time: use it at your own risk.

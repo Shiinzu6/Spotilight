@@ -3,81 +3,60 @@
 <p align="center">Un lecteur Spotify léger et natif pour Mac et Windows, écrit en Rust.</p>
 <p align="center"><a href="../../releases/latest"><b>Télécharger</b></a> · <a href="#installer">Installer</a> · <a href="PRIVACY.md#français">Vie privée</a> · <a href="README.md">English</a></p>
 
-![Spotilight avec sa bibliothèque de démonstration](docs/lecteur.png)
+![Spotilight en Glass Nuit](docs/fr/glass.jpg)
 
-Aucun navigateur web à l'intérieur : la fenêtre est dessinée directement par l'app. Le son vient de [Spotify Soloist](https://developer.spotify.com/personal/documentation/soloist), le moteur de lecture de Spotify.
+- **Le DJ** : lance le DJ de Spotify en un clic, directement dans le lecteur.
+- **Les Blends** : tes Blends avec leurs titres, et qui a ajouté quoi. Retrouvés automatiquement grâce à l'app Spotify de l'ordinateur, ou ajoutés avec un lien.
+- **Les paroles synchronisées**, jusqu'au plein écran.
+- **Soie Live** : un ruban qui bouge avec ta musique.
+- **Léger** : pas de navigateur web à l'intérieur, environ 180 Mo de mémoire pendant la lecture.
 
-> Spotilight est un projet indépendant. Il n'est ni créé, ni approuvé, ni pris en charge par Spotify.
+Et aussi : recherche, file d'attente, historique, mini-lecteur, Spotify Connect, français et anglais.
 
-## Ce que fait l'app
+## À ton goût
 
-- **Ta bibliothèque** : titres likés, playlists, albums, artistes et recherche.
-- **La lecture** : file d'attente, lecture aléatoire, répétition, historique, sortie audio et normalisation du volume.
-- **Glass Nuit** : une fenêtre translucide à l'opacité réglable, avec des couleurs pastel qui peuvent suivre la pochette.
-- **Soie Live** : un ruban derrière les commandes, qui bouge avec la musique.
-- **Un mini-lecteur** qui reste au premier plan.
-- **Les paroles** : tes fichiers LRC, ou les paroles synchronisées de [LRCLIB](https://lrclib.net).
-- **Spotify Connect** : envoie la lecture vers tes autres appareils.
-- **Français et anglais** : l'app suit la langue du système, modifiable dans les Préférences.
+| Lavande | Menthe |
+|:---:|:---:|
+| ![Pastel lavande](docs/fr/pastel-lavender.jpg) | ![Pastel menthe](docs/fr/pastel-mint.jpg) |
+| **Couleurs de la pochette** | **Classique** |
+| ![Couleurs qui suivent la pochette](docs/fr/pastel-cover.jpg) | ![Thème Classique](docs/fr/classic.jpg) |
 
-![Préférences](docs/preferences-fr.png)
+Toutes les teintes pastel, un verre réglable, des panneaux redimensionnables.
 
-## Ce qu'il te faut
+## Paroles en plein écran
 
-- Un compte **Spotify Premium**.
-- Un Mac Apple Silicon sous macOS 14.2 ou plus récent, ou un PC 64 bits sous Windows 11.
-- Environ cinq minutes pour la première configuration. Spotify demande à chacun de créer ses propres clés gratuites, l'app ne peut pas le faire à ta place.
+![Paroles synchronisées en plein écran](docs/fr/lyrics.jpg)
+
+<sub>Bibliothèque de démonstration : titres, pochettes, paroles et fond d'écran sont inventés.</sub>
 
 ## Installer
 
-### Mac
+Il te faut **Spotify Premium** et un Mac Apple Silicon (macOS 14.2 ou plus récent) ou un PC 64 bits sous Windows 11.
 
-1. Télécharge `Spotilight.dmg` dans les [Releases](../../releases/latest), ouvre-le et glisse Spotilight dans Applications.
-2. Ouvre l'app. macOS la bloque la première fois, car elle n'est pas validée par Apple.
-3. Va dans **Réglages Système → Confidentialité et sécurité**, descends et clique sur **Ouvrir quand même**.
+**Mac** : ouvre [`Spotilight.dmg`](../../releases/latest/download/Spotilight.dmg) et glisse l'app dans Applications. Si macOS la bloque, va dans **Réglages Système → Confidentialité et sécurité → Ouvrir quand même**.
 
-### Windows
+**Windows** : extrais [`Spotilight-Windows.zip`](../../releases/latest/download/Spotilight-Windows.zip) et ouvre `Spotilight.exe`. Si Windows t'avertit, clique sur **Informations complémentaires → Exécuter quand même**.
 
-1. Télécharge `Spotilight-Windows.zip` dans les [Releases](../../releases/latest), extrais-le et ouvre `Spotilight.exe`.
-2. Si « Windows a protégé votre ordinateur » s'affiche, clique sur **Informations complémentaires**, puis **Exécuter quand même**. L'app n'est pas signée.
+Ces avertissements s'affichent car l'app n'a pas de signature payante.
 
-Le fichier `SHA256SUMS.txt` de chaque version permet de vérifier le téléchargement.
+### Premier lancement (environ 5 minutes)
 
-### Premier lancement
+1. Clique sur **Installer Soloist**, [le moteur de lecture de Spotify](https://developer.spotify.com/personal/documentation/soloist), et colle ta clé dans la fenêtre qui s'ouvre.
+2. Dans Spotify, lance un titre et choisis **Spotilight** dans la liste des appareils.
+3. Pour tes likes et tes playlists, crée une application dans le [tableau de bord Spotify](https://developer.spotify.com/dashboard) avec l'adresse de redirection `http://127.0.0.1:8898/callback`, puis colle son **Client ID** dans Spotilight.
 
-1. **Le son.** Clique sur **Installer Soloist** : il est téléchargé chez Spotify et sa signature est vérifiée. Récupère ta clé chez Spotify et colle-la dans la fenêtre de Soloist qui s'ouvre. Ne la donne à personne.
-2. **L'association.** Ouvre Spotify sur le même réseau, lance un titre, ouvre la liste des appareils et choisis **Spotilight**.
-3. **La bibliothèque (facultatif).** Pour voir tes likes et tes playlists, crée une application dans le [tableau de bord Spotify](https://developer.spotify.com/dashboard) avec l'adresse de redirection `http://127.0.0.1:8898/callback`, puis colle son **Client ID** dans Spotilight. Ne colle jamais le Client Secret.
-
-Spotify limite le nombre de requêtes par compte. Quand la limite est atteinte, Spotilight attend et t'indique quand il réessaiera.
+Garde ta clé Soloist et ton Client Secret pour toi. Soloist expire après 90 jours : il suffit de le réinstaller.
 
 ## Vie privée
 
-Pas de serveur Spotilight, pas de compte à créer, pas de statistiques ni de publicité. Tes données restent sur ton ordinateur, et l'app parle à Spotify et, pour les paroles, à LRCLIB. [La liste complète est ici](PRIVACY.md#français).
+Pas de serveur, pas de suivi, pas de publicité. Tes données restent sur ton ordinateur ; l'app parle seulement à Spotify et, pour les paroles, à [LRCLIB](https://lrclib.net). [Détails](PRIVACY.md#français)
 
-## Bon à savoir
+## Compiler
 
-- La lecture demande Spotify Premium, et chaque version de Soloist expire après 90 jours. Il suffit alors de le réinstaller.
-- Certaines fonctions vont plus loin que l'API publique de Spotify : lancer un Jam actionne l'app Spotify de l'ordinateur, et les titres likés ou les Blends peuvent être lus dans ses fichiers locaux, sans les modifier. Spotify peut les changer ou les restreindre à tout moment, comme l'accès à ses services. Tu utilises Spotilight à tes risques.
-
-## Compiler l'app
-
-Il faut [Rust](https://rustup.rs). Un seul code sert aux deux systèmes.
-
-```sh
-# Mac : avec les outils en ligne de commande Xcode
-./Creer-App-Mac.sh          # target/Spotilight.app
-./Creer-Paquet-Mac.sh       # target/Spotilight.dmg
-./Creer-App-Windows.sh      # target/Spotilight-Windows.zip, depuis le Mac
-
-# Windows : avec les outils C++ de Visual Studio
-cargo build --release
-```
-
-`cargo run --release -- --apercu` ouvre l'app avec une bibliothèque de démonstration, sans compte. Lance les tests avec `cargo test`.
+Avec [Rust](https://rustup.rs) : `./Creer-App-Mac.sh` sur Mac (`./Creer-App-Windows.sh` y crée aussi la version Windows), ou `cargo build --release` sous Windows. Essaie la démo avec `cargo run --release -- --apercu`.
 
 ## Licence
 
-Le code est sous [licence MIT](LICENSE). Les icônes viennent de Lucide, Heroicons et Remix Icon, sous [leurs propres licences](assets/glass/LICENSES.txt).
+[MIT](LICENSE) pour le code, [d'autres licences libres](assets/glass/LICENSES.txt) pour les icônes.
 
-Spotify et son logo sont des marques de Spotify AB. Ils indiquent seulement d'où vient le contenu et ne sont pas couverts par la licence MIT.
+Projet indépendant, ni créé ni approuvé par Spotify. Spotify et son logo sont des marques de Spotify AB. Lancer un Jam actionne l'app Spotify de l'ordinateur, et les Blends et les likes peuvent être lus dans ses fichiers locaux. Spotify peut restreindre tout cela à tout moment : tu utilises l'app à tes risques.

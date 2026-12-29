@@ -52,6 +52,17 @@ fn now() -> u64 {
         .as_secs()
 }
 impl Shelf {
+    #[cfg(test)]
+    pub(crate) fn with_photo(owner: &str, url: &str) -> Self {
+        let blend = Blend {
+            avatar: Some((owner.into(), url.into())),
+            ..Default::default()
+        };
+        Self {
+            entries: vec![blend],
+            ..Default::default()
+        }
+    }
     fn credits(&self, blend: &str) -> Option<&Credits> {
         if !is(blend) {
             return None;

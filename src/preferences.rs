@@ -73,7 +73,7 @@ pub struct Options {
     pub font: u8,
     pub language: crate::langue::Choix,
     pub memory: bool,
-    /// Vérifier les mises à jour au démarrage puis chaque jour.
+    /// Vérifier les mises à jour au démarrage puis toutes les heures.
     pub updates: bool,
     pub notify: bool,
     pub show_now: bool,
@@ -1106,7 +1106,7 @@ impl Canvas {
             if w < 460 {
                 tr("Rien ne s’installe sans ton accord.")
             } else {
-                tr("Une fois par jour, sur GitHub. Rien ne s’installe sans ton accord.")
+                tr("Une fois par heure, sur GitHub. Rien ne s’installe sans ton accord.")
             },
         );
         self.switch(right, cy, a.options.updates, Updates);

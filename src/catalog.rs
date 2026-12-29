@@ -985,9 +985,18 @@ impl Catalog {
                 || self.lists.collaborative.contains(&v.uri))
     }
     fn remember_profile(&mut self) {
-        let url = self
-            .blends
-            .profile_image(&self.avatar.owner, &self.lists.items);
+        // Quota épuisé : /me ne répond pas, mais les titres affichés viennent déjà
+        // de ce profil local. Une réponse de /me pour un autre compte l'efface.
+        let local = match &self.desktop_owner {
+            Some(id) if self.avatar.owner.is_empty() => format!("spotify:user:{id}"),
+            _ => String::new(),
+        };
+        let owner = if local.is_empty() {
+            &self.avatar.owner
+        } else {
+            &local
+        };
+        let url = self.blends.profile_image(owner, &self.lists.items);
         if !url.is_empty() && url != self.avatar.fallback {
             self.avatar.fallback = url.to_owned();
             if !cfg!(test) {
@@ -1010,6 +1019,12 @@ impl Catalog {
         use std::time::{Duration, Instant};
         if !self.connected || self.pending == Some(View::Login) {
             return false;
+        }
+        if self.avatar().is_empty() {
+            self.remember_profile();
+            if !self.avatar().is_empty() {
+                return true;
+            }
         }
         let photo = &mut self.avatar;
         if let Some(rx) = &photo.pending {
@@ -1887,6 +1902,31 @@ mod local_tests {
             Ok(Request::Get(View::Likes, _, 0, true))
         ));
         assert!(!c.local_likes());
+    }
+    #[test]
+    fn local_photo_replaces_an_unavailable_profile() {
+        const PHOTO: &str = "https://i.scdn.co/image/ab6775700000ee85aaaaaaaaaaaaaaaa";
+        let mut c = Catalog::new();
+        c.connected = true;
+        c.pending = None;
+        c.blends = crate::blends::Shelf::with_photo("spotify:user:me", PHOTO);
+        // Aucun profil connu : ne rien deviner.
+        c.poll_avatar();
+        assert_eq!(c.avatar(), "");
+        c.desktop_owner = Some("other".into());
+        c.poll_avatar();
+        assert_eq!(c.avatar(), "");
+        c.desktop_owner = Some("me".into());
+        assert!(c.poll_avatar());
+        assert_eq!(c.avatar(), PHOTO);
+        // Le compte connecté est finalement un autre.
+        let (tx, rx) = channel();
+        c.avatar.pending = Some(rx);
+        tx.send(Ok((String::new(), "spotify:user:new".into())))
+            .unwrap();
+        assert!(c.poll_avatar());
+        c.poll_avatar();
+        assert_eq!(c.avatar(), "");
     }
     #[test]
     fn desktop_snapshot_is_replaced_by_live_changes() {

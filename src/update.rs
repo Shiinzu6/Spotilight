@@ -19,9 +19,8 @@ const REPO: &str = "/Shiinzu6/Spotilight/releases";
 const MAX_SIZE: usize = 60_000_000;
 const MAX_REDIRECTS: usize = 3;
 const FIRST: Duration = Duration::from_secs(10);
-const DAILY: Duration = Duration::from_secs(24 * 3600);
-/// Délai après une vérification automatique sans réponse.
-const RETRY: Duration = Duration::from_secs(3600);
+/// Délai entre deux vérifications automatiques, réussies ou non.
+const HOURLY: Duration = Duration::from_secs(3600);
 
 const NETWORK: &str = a_traduire("GitHub ne répond pas. Vérifie ta connexion.");
 const UNREADABLE: &str = a_traduire("Impossible de vérifier les mises à jour. Réessaie plus tard.");
@@ -72,7 +71,7 @@ pub struct Updater {
 }
 impl Updater {
     /// Appelé à chaque battement de l'app (40 ms). `auto` : vérifier au
-    /// démarrage puis une fois par jour. Vrai s'il faut redessiner.
+    /// démarrage puis toutes les heures. Vrai s'il faut redessiner.
     pub fn tick(&mut self, auto: bool) -> bool {
         let now = Instant::now();
         let next = *self.next.get_or_insert(now + FIRST);
@@ -173,8 +172,7 @@ impl Updater {
             }
             Event::Checked(result) => {
                 self.events = None;
-                let wait = if result.is_ok() { DAILY } else { RETRY };
-                self.next = Some(Instant::now() + wait);
+                self.next = Some(Instant::now() + HOURLY);
                 match result {
                     Ok(release) => {
                         self.status = if release.is_some() {
@@ -485,13 +483,18 @@ mod tests {
         assert_eq!(u.status, Status::Idle);
         assert!(!send(&mut u, Event::Checked(Err("x".into()))));
         assert_eq!(u.status, Status::Idle);
-        assert!(u.next.unwrap() > Instant::now() + RETRY / 2);
+        let hourly = |u: &Updater| {
+            let wait = u.next.unwrap() - Instant::now();
+            wait > HOURLY / 2 && wait <= HOURLY
+        };
+        assert!(hourly(&u));
 
         assert!(send(&mut u, Event::Checked(Ok(Some(release(b"abcd"))))));
         assert_eq!(
             (&u.status, u.version.as_str()),
             (&Status::Available, "0.14.0")
         );
+        assert!(hourly(&u));
 
         u.status = Status::Checking;
         assert!(send(&mut u, Event::Checked(Err("x".into()))));

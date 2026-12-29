@@ -554,7 +554,7 @@ pub const TEXTES: &[(&str, &str)] = &[
     ("Restaurer", "Restore"),
     ("Mises à jour", "Updates"),
     ("Vérifier les mises à jour", "Check for updates"),
-    ("Une fois par jour, sur GitHub. Rien ne s’installe sans ton accord.", "Once a day, on GitHub. Nothing installs without your OK."),
+    ("Une fois par heure, sur GitHub. Rien ne s’installe sans ton accord.", "Once an hour, on GitHub. Nothing installs without your OK."),
     ("Rien ne s’installe sans ton accord.", "Nothing installs without your OK."),
     ("Version {v}", "Version {v}"),
     // update

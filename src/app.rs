@@ -557,9 +557,12 @@ impl App {
             self.memory_time = Instant::now();
             let ram = engine::app_ram();
             let audio = self.engine.as_ref().map(Engine::memory).unwrap_or_default();
-            dirty |= (ram, audio) != (self.ram, self.audio_ram);
-            self.ram = ram;
-            self.audio_ram = audio;
+            // Redessiner pour un seul Mo coûterait plus de mémoire qu'il n'en montre.
+            if (ram + audio).abs_diff(self.ram + self.audio_ram) >= 2_000_000 {
+                dirty |= self.options.memory;
+                self.ram = ram;
+                self.audio_ram = audio;
+            }
         }
         dirty |= self.poll_installation();
         let mut events = vec![];

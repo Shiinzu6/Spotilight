@@ -81,7 +81,45 @@ pub(super) struct Bitmap {
     w: i32,
     h: i32,
     bits: *mut u32,
-    _pixels: Vec<u32>,
+}
+extern "C" {
+    fn mmap(
+        at: *mut c_void,
+        len: usize,
+        prot: i32,
+        flags: i32,
+        fd: i32,
+        offset: i64,
+    ) -> *mut c_void;
+    fn munmap(at: *mut c_void, len: usize) -> i32;
+}
+/// Au-delà, demander les pages au système : malloc garderait celles d'une
+/// surface libérée, comptées dans la mémoire de l'app.
+const MAPPED: usize = 1 << 18;
+/// Pixels à zéro. `free_pixels` les libère avec le même compte.
+unsafe fn alloc_pixels(n: usize) -> *mut u32 {
+    if n < MAPPED {
+        return Box::into_raw(vec![0u32; n].into_boxed_slice()).cast();
+    }
+    // Lecture et écriture, privé et anonyme.
+    let at = mmap(null_mut(), n * 4, 1 | 2, 0x2 | 0x1000, -1, 0);
+    if at as isize == -1 {
+        null_mut()
+    } else {
+        at.cast()
+    }
+}
+unsafe fn free_pixels(at: *mut u32, n: usize) {
+    if n < MAPPED {
+        drop(Box::from_raw(std::ptr::slice_from_raw_parts_mut(at, n)));
+    } else {
+        munmap(at.cast(), n * 4);
+    }
+}
+impl Drop for Bitmap {
+    fn drop(&mut self) {
+        unsafe { free_pixels(self.bits, self.w as usize * self.h as usize) }
+    }
 }
 pub(super) enum Object {
     Bitmap(Bitmap),
@@ -183,15 +221,12 @@ pub unsafe fn CreateDIBSection(
     if w < 1 || h < 1 || head.biBitCount != 32 {
         return null_mut();
     }
-    let mut pixels = vec![0u32; w as usize * h as usize];
-    let start = pixels.as_mut_ptr();
+    let start = alloc_pixels(w as usize * h as usize);
+    if start.is_null() {
+        return null_mut();
+    }
     *bits = start.cast();
-    object(Object::Bitmap(Bitmap {
-        w,
-        h,
-        bits: start,
-        _pixels: pixels,
-    }))
+    object(Object::Bitmap(Bitmap { w, h, bits: start }))
 }
 
 // L'ancien objet d'un contexte neuf. Ne jamais le libérer ni le lire.

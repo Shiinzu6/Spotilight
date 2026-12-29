@@ -321,6 +321,15 @@ impl Window {
         {
             self.animate(hwnd);
         }
+        // Tampon libéré au repos : le relire évite de tout redessiner.
+        #[cfg(target_os = "macos")]
+        if self.frame.is_none() {
+            self.frame = self
+                .scene
+                .as_ref()
+                .and_then(|s| s.restore(rect.right, rect.bottom))
+                .map(|b| (rect.right, rect.bottom, b));
+        }
         let new_frame =
             !matches!(&self.frame,Some((fw,fh,_)) if *fw==rect.right && *fh==rect.bottom);
         if new_frame {
@@ -420,7 +429,12 @@ impl Window {
             self.app.options.pastel_intensity,
         );
         #[cfg(target_os = "macos")]
-        platform::glass::set_look(self.app.options.blur, self.app.options.tint);
+        {
+            platform::glass::set_look(self.app.options.blur, self.app.options.tint);
+            let r = canvas.wave_rect();
+            let mini = self.pip.active();
+            platform::glass::set_band(r.top, if mini { r.top } else { r.bottom });
+        }
         if tip_rect.is_some() && saved != 0 {
             tips::repaint(&canvas);
         } else if wave_only && saved != 0 {
@@ -666,6 +680,10 @@ impl Window {
             WM_TIMER => {
                 if self.app.updater.take_quit() {
                     PostMessageW(hwnd, WM_SYSCOMMAND, SC_CLOSE as usize, 0);
+                }
+                #[cfg(target_os = "macos")]
+                if self.pending.is_none() && self.scene.as_mut().is_some_and(|s| s.rest()) {
+                    self.frame = None;
                 }
                 let changed = self.app.tick() | tips::tick(self.hover);
                 let visible = IsIconic(hwnd) == 0 && !self.pip.active();

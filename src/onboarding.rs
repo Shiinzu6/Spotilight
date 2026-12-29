@@ -12,6 +12,8 @@ use std::sync::mpsc::{self, Receiver, TryRecvError};
 
 #[derive(Default)]
 pub(crate) struct Guide {
+    /// La dernière clé collée n'a pas remplacé l'ancienne.
+    pub key_unsaved: bool,
     pub installing: Option<Receiver<bool>>,
     pub engine_error: Option<&'static str>,
     pub login_error: Option<String>,
@@ -520,6 +522,15 @@ impl Canvas {
                     guide.key_opened || entry.error.is_some(),
                 )),
             );
+        } else if guide.key_unsaved {
+            s.line(
+                self,
+                1,
+                g::LINK,
+                tr("Ta dernière clé n’a pas été enregistrée"),
+                tr("Soloist garde l’ancienne. Colle la nouvelle encore une fois."),
+                Some((tr("Changer la clé"), Setup, true)),
+            );
         } else {
             s.line(
                 self,
@@ -846,12 +857,16 @@ mod tests {
             for (name, expected) in [
                 ("install", InstallSoloist),
                 ("setup", PasteKey),
+                ("unsaved", Setup),
                 ("login", SignIn),
                 ("ready", Authorize),
                 ("error", SignIn),
                 ("connected", Reconnect),
             ] {
                 a.installed = name != "install";
+                a.configured = name == "unsaved";
+                a.guide.key_unsaved = a.configured;
+                a.prefs = a.configured;
                 a.guide.reset_login();
                 a.web.connected = name == "connected";
                 a.web.pending = None;
@@ -863,7 +878,7 @@ mod tests {
                 }
                 c.hits.clear();
                 a.fit(w, h);
-                if matches!(name, "setup" | "install") {
+                if matches!(name, "setup" | "unsaved" | "install") {
                     c.draw(&a);
                     assert!(!c
                         .hits

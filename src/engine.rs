@@ -18,12 +18,35 @@ pub fn binary() -> PathBuf {
     home().join("engine").join(process::SOLOIST)
 }
 
+/// Arrête le Soloist qu'un Spotilight fermé brutalement a pu laisser : il garde
+/// le dossier et empêche d'enregistrer une clé comme de redémarrer.
+pub fn clear_leftover() {
+    if let Some(pid) = fs::read_to_string(home().join("data/soloist.pid"))
+        .ok()
+        .and_then(|v| v.trim().parse().ok())
+    {
+        process::stop_leftover(pid);
+    }
+}
+
+/// Soloist refuse le dossier parce qu'un autre Soloist l'utilise.
+pub fn locked(line: &str) -> bool {
+    line.contains("another session is running") || line.contains("cannot lock data directory")
+}
+pub fn locked_text() -> &'static str {
+    tr("Un autre Soloist est déjà ouvert. Redémarre ton ordinateur.")
+}
+
 pub struct Engine {
     child: Child,
+    /// Lâché après l'arrêt du moteur.
+    _guard: Option<process::Guard>,
     pub connected: bool,
     started: Instant,
     pipe: Option<(SyncSender<Value>, Receiver<Value>)>,
     journal: Option<Receiver<Sign>>,
+    /// Premier essai refusé parce que le dossier était encore pris.
+    busy: Option<Instant>,
     pairing: Pairing,
     /// Ce qui bloque l'association, à afficher tant que Spotify n'est pas relié.
     pub advice: Option<Advice>,
@@ -44,10 +67,14 @@ enum Sign {
     Denied,
     Refused,
     NoDiscovery,
+    Locked,
 }
 
 impl Sign {
     fn read(line: &str) -> Option<Self> {
+        if locked(line) {
+            return Some(Self::Locked);
+        }
         [
             ("received addUser", Self::Asked),
             ("session_access_denied", Self::Denied),
@@ -158,6 +185,7 @@ impl Engine {
         self.child.id()
     }
     pub fn spawn() -> io::Result<Self> {
+        clear_leftover();
         let data = home().join("data");
         fs::create_dir_all(&data)?;
         let (journal, output) = io::pipe()?;
@@ -189,11 +217,13 @@ impl Engine {
     }
     fn started(child: Child) -> Self {
         Self {
+            _guard: process::Guard::new(&child),
             child,
             connected: false,
             started: Instant::now(),
             pipe: None,
             journal: None,
+            busy: None,
             pairing: Pairing::new(Instant::now()),
             advice: None,
         }
@@ -202,6 +232,20 @@ impl Engine {
         match self.child.try_wait() {
             Ok(Some(exit)) if exit.code() == Some(10) => {
                 return Update::Failed(tr("Soloist a expiré. Mets-le à jour pour continuer."))
+            }
+            Ok(Some(_)) if self.refused_by_lock() => {
+                // L'ancien Spotilight peut finir de se fermer après une mise à jour.
+                let since = *self.busy.get_or_insert_with(Instant::now);
+                if since.elapsed() > Duration::from_secs(8) {
+                    return Update::Failed(locked_text());
+                }
+                if self.started.elapsed() > Duration::from_millis(500) {
+                    if let Ok(mut next) = Self::spawn() {
+                        next.busy = self.busy;
+                        *self = next;
+                    }
+                }
+                return Update::Wait;
             }
             Ok(Some(_)) | Err(_) => {
                 return Update::Failed(tr(
@@ -257,6 +301,22 @@ impl Engine {
         }
         self.advice = self.pairing.advice(now);
         Update::Wait
+    }
+    /// Soloist vient de s'arrêter : lire la fin de son journal.
+    fn refused_by_lock(&mut self) -> bool {
+        if self.pairing.problem == Some(Sign::Locked) {
+            return true;
+        }
+        let Some(journal) = &self.journal else {
+            return false;
+        };
+        while let Ok(sign) = journal.recv_timeout(Duration::from_millis(200)) {
+            if sign == Sign::Locked {
+                self.pairing.problem = Some(sign);
+                return true;
+            }
+        }
+        false
     }
     pub fn send(&self, v: Value) -> bool {
         self.pipe
@@ -408,6 +468,12 @@ mod tests {
         let denied = read("E Auth code grant failed, error: session_access_denied");
         let refused = read("2026-10-19 08:18:40.695: login failed: make sure the API key is valid");
         assert_eq!(Sign::read("I zeroconf: received getInfo"), None);
+        for busy in [
+            "Error: another session is running for data directory /x",
+            "Error: cannot lock data directory for API key setup: Resource temporarily unavailable",
+        ] {
+            assert_eq!(read(busy), Sign::Locked);
+        }
         let mut p = Pairing::new(t);
         assert!(p.advice(at(60)).is_none());
         let silent = p.advice(at(91)).unwrap();

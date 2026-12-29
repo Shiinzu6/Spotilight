@@ -3,7 +3,7 @@
 //! fichier ou dans un journal de Spotilight.
 use crate::{app::App, engine, langue::tr, platform::process};
 use std::{
-    io::Write,
+    io::{Read, Write},
     process::{Command, Stdio},
     sync::mpsc::{self, Receiver, TryRecvError},
     thread,
@@ -48,7 +48,7 @@ pub struct Entry {
     pub open: bool,
     pub key: Option<(String, Shape)>,
     pub error: Option<&'static str>,
-    pub saving: Option<Receiver<bool>>,
+    pub saving: Option<Receiver<Result<(), Failure>>>,
 }
 
 impl Entry {
@@ -84,8 +84,30 @@ fn masked(key: &str) -> String {
     format!("{start}••••{end}")
 }
 
+/// Pourquoi la clé n'a pas été enregistrée.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Failure {
+    /// Un autre Soloist garde le dossier.
+    Locked,
+    Other,
+}
+
+/// Le dossier peut rester pris un instant, le temps qu'un ancien Soloist se ferme.
+fn save(key: &str) -> Result<(), Failure> {
+    let start = Instant::now();
+    loop {
+        engine::clear_leftover();
+        match save_once(key).unwrap_or(Err(Failure::Other)) {
+            Err(Failure::Locked) if start.elapsed() < Duration::from_secs(8) => {
+                thread::sleep(Duration::from_millis(500))
+            }
+            result => return result,
+        }
+    }
+}
+
 /// Commande officielle « setup-api-key », qui lit la clé sur son entrée standard.
-fn save(key: &str) -> std::io::Result<bool> {
+fn save_once(key: &str) -> std::io::Result<Result<(), Failure>> {
     let data = engine::home().join("data");
     std::fs::create_dir_all(&data)?;
     let mut cmd = Command::new(engine::binary());
@@ -95,7 +117,7 @@ fn save(key: &str) -> std::io::Result<bool> {
         .arg(data)
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
-        .stderr(Stdio::null());
+        .stderr(Stdio::piped());
     process::hide_console(&mut cmd);
     let mut child = cmd.spawn()?;
     let sent = child
@@ -105,13 +127,25 @@ fn save(key: &str) -> std::io::Result<bool> {
     let start = Instant::now();
     while start.elapsed() < Duration::from_secs(15) {
         if let Some(exit) = child.try_wait()? {
-            return Ok(exit.success() && matches!(sent, Some(Ok(()))));
+            if exit.success() && matches!(sent, Some(Ok(()))) {
+                return Ok(Ok(()));
+            }
+            // Seule la cause est cherchée : ce texte n'est ni affiché ni gardé.
+            let mut text = vec![];
+            if let Some(output) = child.stderr.take() {
+                let _ = output.take(4096).read_to_end(&mut text);
+            }
+            return Ok(Err(if engine::locked(&String::from_utf8_lossy(&text)) {
+                Failure::Locked
+            } else {
+                Failure::Other
+            }));
         }
         thread::sleep(Duration::from_millis(30));
     }
     child.kill()?;
     child.wait()?;
-    Ok(false)
+    Ok(Err(Failure::Other))
 }
 
 impl App {
@@ -149,11 +183,12 @@ impl App {
         };
         // Soloist refuse une nouvelle clé tant qu'il tourne.
         self.stop_engine();
+        self.doubt_key();
         let (tx, rx) = mpsc::channel();
         self.guide.key.error = None;
         self.guide.key.saving = Some(rx);
         thread::spawn(move || {
-            let _ = tx.send(save(&key).unwrap_or(false));
+            let _ = tx.send(save(&key));
         });
     }
     pub(crate) fn poll_key(&mut self) -> bool {
@@ -162,19 +197,22 @@ impl App {
         };
         let saved = match rx.try_recv() {
             Err(TryRecvError::Empty) => return false,
-            result => result.unwrap_or(false),
+            result => result.unwrap_or(Err(Failure::Other)),
         };
         self.guide.key.saving = None;
-        if saved {
+        if let Err(failure) = saved {
+            self.guide.key.open = true;
+            self.guide.key.error = Some(match failure {
+                Failure::Locked => engine::locked_text(),
+                Failure::Other => tr("Clé non enregistrée. Réessaie."),
+            });
+        } else {
             let key = self.guide.key.key.take();
             self.remember_key();
             self.start();
             if let Some((key, _)) = key {
                 self.tell(&trf!("Clé enregistrée : {cle}", cle = masked(&key)));
             }
-        } else {
-            self.guide.key.open = true;
-            self.guide.key.error = Some(tr("Clé non enregistrée. Réessaie."));
         }
         true
     }

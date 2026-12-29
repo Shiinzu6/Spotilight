@@ -1079,6 +1079,16 @@ impl Catalog {
         }
         false
     }
+    /// Vide les listes et les corrections de likes qui s'y rapportent.
+    pub(crate) fn forget_collections(&mut self) {
+        self.like_overlay = Default::default();
+        self.results = Default::default();
+        self.detail = Default::default();
+        self.likes = Default::default();
+        self.lists = Default::default();
+        self.tracks = Default::default();
+        self.selected = None;
+    }
     pub fn data(&self, v: View) -> Option<&Collection> {
         match v {
             View::Results => Some(&self.results),

@@ -1459,3 +1459,121 @@ fn footer_icon_stays_next_to_its_text() {
     crate::glass::enable(false);
     crate::fonts::set_mode(0);
 }
+
+/// Le plantage de la 0.15.0 : l'aperçu ouvert par-dessus de vrais titres likés
+/// gardait leurs positions, et la page lisait au-delà des vingt titres d'essai.
+#[test]
+fn preview_over_real_likes_scrolls_to_the_end() {
+    use crate::{app::App, catalog::View, player::Item, render::Surface, ui::Canvas};
+    let mut a = App::new(false);
+    a.web.likes = crate::catalog::Collection {
+        items: vec![Item::default(); 300],
+        positions: (0..300).collect(),
+        total: 300,
+        fetched: 300,
+        ..Default::default()
+    };
+    a.act(Action::Demo, 0, None);
+    a.view = View::Likes;
+    let (w, h) = (1100, 700);
+    a.fit(w, h);
+    a.page.jump(a.page.max);
+    a.fit(w, h);
+    let frame = Surface::new(w, h, |p| p.fill(0)).unwrap();
+    let mut c = Canvas {
+        dc: frame.dc,
+        w,
+        h,
+        scale: 1.,
+        hits: vec![],
+        hover: None,
+    };
+    c.draw(&a);
+    assert_eq!(a.row_count(), a.items().len());
+}
+
+/// Une ligne dont le titre a disparu reste en attente, elle ne fait rien planter.
+#[test]
+fn stale_positions_draw_as_missing_rows() {
+    use crate::{app::App, catalog::View, render::Surface, ui::Canvas};
+    let mut a = App::new(false);
+    a.act(Action::Demo, 0, None);
+    a.view = View::Likes;
+    a.web.likes.positions = (0..300).collect();
+    assert_eq!(a.visible(300)[19..21], [19, crate::catalog::MISSING]);
+    for sort in 0..3 {
+        a.sort = sort;
+        a.fit(1100, 700);
+        a.page.jump(a.page.max);
+        a.fit(1100, 700);
+        let frame = Surface::new(1100, 700, |p| p.fill(0)).unwrap();
+        Canvas {
+            dc: frame.dc,
+            w: 1100,
+            h: 700,
+            scale: 1.,
+            hits: vec![],
+            hover: None,
+        }
+        .draw(&a);
+    }
+}
+
+/// La grande vue peut être dessinée une image dans une fenêtre déjà réduite.
+#[test]
+fn every_view_survives_mini_player_sizes() {
+    use crate::{app::App, catalog::View, render::Surface, ui::Canvas};
+    let mut failed = vec![];
+    for (w, h) in [
+        (1, 1),
+        (176, 56),
+        (272, 60),
+        (300, 112),
+        (176, 400),
+        (336, 514),
+        (1200, 56),
+        (789, 554),
+    ] {
+        for view in [
+            View::Likes,
+            View::Lists,
+            View::Playlist(0),
+            View::Queue,
+            View::History,
+            View::Pins,
+            View::Results,
+            View::Artist,
+            View::Album,
+            View::Preferences,
+        ] {
+            for extra in 0..4 {
+                let ok = std::panic::catch_unwind(|| {
+                    let mut a = App::new(false);
+                    a.act(Action::Demo, 0, None);
+                    a.navigate(view);
+                    a.panel = extra == 1;
+                    if extra == 2 {
+                        a.online.focus = true;
+                        a.online.text = "mer".into();
+                    }
+                    a.demo = extra != 3;
+                    a.fit(w, h);
+                    let frame = Surface::new(w, h, |p| p.fill(0)).unwrap();
+                    Canvas {
+                        dc: frame.dc,
+                        w,
+                        h,
+                        scale: 1.,
+                        hits: vec![],
+                        hover: None,
+                    }
+                    .draw(&a);
+                });
+                if ok.is_err() {
+                    failed.push((w, h, view, extra));
+                }
+            }
+        }
+    }
+    assert!(failed.is_empty(), "{failed:?}");
+}

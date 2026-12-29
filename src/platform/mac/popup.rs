@@ -173,7 +173,10 @@ pub unsafe fn show(_: HWND, r: RECT, image: &Surface) {
     });
 }
 pub fn hide() {
-    if let Some((panel, _)) = PANEL.take() {
+    if let Some((panel, view)) = PANEL.take() {
         panel.orderOut(None);
+        // Le panneau peut se fermer pendant son propre clic : le garder jusqu'à la fin du geste.
+        let _ = Retained::autorelease_ptr(panel);
+        let _ = Retained::autorelease_ptr(view);
     }
 }

@@ -153,6 +153,8 @@ const LIBRES: &[(&str, &str)] = &[
     ("engine.rs", "Access denied from backend"),
     ("engine.rs", "login failed"),
     ("engine.rs", "Discovery is unavailable"),
+    ("engine.rs", "another session is running"),
+    ("engine.rs", "cannot lock data directory"),
     // Dossier temporaire.
     ("platform/mac/update.rs", "Spotilight-{:016x}"),
     ("platform/mac/window.rs", "Minimize"),
@@ -172,6 +174,7 @@ const TECHNIQUES: &[&str] = &[
     "Authorization: Bearer ",
     "#!/bin/sh",
     "i=0; while ",
+    "read -r _; kill -9 ",
 ];
 fn libre(fichier: &str, texte: &str) -> bool {
     LIBRES

@@ -24,7 +24,8 @@ pub struct Cf(Ref);
 impl Cf {
     /// Prend possession d'une référence déjà retenue.
     pub fn own(v: Ref) -> Option<Self> {
-        (!v.is_null()).then_some(Self(v))
+        // Pas `then_some` : il construirait la valeur, puis libérerait une référence nulle.
+        (!v.is_null()).then(|| Self(v))
     }
     pub unsafe fn retain(v: Ref) -> Option<Self> {
         (!v.is_null()).then(|| Self(CFRetain(v)))
@@ -67,6 +68,15 @@ impl Cf {
             out.truncate(out.iter().position(|&b| b == 0)?);
             String::from_utf8(out).ok()
         }
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn null_reference_is_refused_without_release() {
+        assert!(Cf::own(std::ptr::null()).is_none());
+        assert!(unsafe { Cf::retain(std::ptr::null()) }.is_none());
     }
 }
 impl Clone for Cf {

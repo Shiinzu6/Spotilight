@@ -333,6 +333,7 @@ impl App {
             installed: engine::binary().is_file(),
             configured: marker().exists(),
         };
+        a.guide.key_unsaved = fs::read(marker()).is_ok_and(|v| v == b"0");
         if autostart {
             a.restore_layout();
         }
@@ -364,7 +365,15 @@ impl App {
     }
     pub(crate) fn remember_key(&mut self) {
         self.configured = true;
+        self.guide.key_unsaved = false;
         let _ = fs::write(marker(), b"1");
+    }
+    /// Une nouvelle clé remplace l'ancienne : rien n'est sûr avant la réponse de Soloist.
+    pub(crate) fn doubt_key(&mut self) {
+        if self.configured {
+            self.guide.key_unsaved = true;
+            let _ = fs::write(marker(), b"0");
+        }
     }
     pub fn start(&mut self) {
         if self.guide.installing.is_some() || self.guide.key.saving.is_some() {
@@ -903,6 +912,8 @@ impl App {
         }
         let range = self.offset..(self.offset + self.rows + extra).min(self.row_count());
         if let Some(pos) = self.indexed() {
+            // Une position sans titre reste une ligne en attente.
+            let known = self.items().len();
             return range
                 .map(|i| {
                     if self.sort == 2 {
@@ -910,6 +921,11 @@ impl App {
                     } else {
                         pos[i]
                     }
+                })
+                .map(|i| match i {
+                    crate::catalog::UNAVAILABLE => i,
+                    _ if i < known => i,
+                    _ => crate::catalog::MISSING,
                 })
                 .collect();
         }
@@ -1207,6 +1223,9 @@ impl App {
         self.favorites = false;
         self.history = false;
         self.reset_scroll();
+        // Les vrais titres laisseraient leurs positions aux titres d'essai.
+        self.web.forget_collections();
+        self.online = Default::default();
         self.player.event(&json!({
             "type":"playback_state","status":"paused","volume":38,"is_active":true,
             "position":{"position_ms":74000,"speed":1.0},

@@ -371,12 +371,14 @@ impl Motion {
         let left = 1. - ease(t);
         let mix = |a: Spot, b: Spot, c: Spot| {
             let f = |a: i32, b: i32, c: i32| c + ((a - b) as f32 * left).round() as i32;
+            // La cible bouge pendant le trajet : une taille reste entre le départ et l'arrivée.
+            let g = |a: i32, b: i32, c: i32| f(a, b, c).clamp(a.min(c), a.max(c));
             Spot {
                 x: f(a.x, b.x, c.x),
                 y: f(a.y, b.y, c.y),
-                w: f(a.w, b.w, c.w),
-                h: f(a.h, b.h, c.h),
-                size: f(a.size, b.size, c.size),
+                w: g(a.w, b.w, c.w),
+                h: g(a.h, b.h, c.h),
+                size: g(a.size, b.size, c.size),
                 opacity: c.opacity,
             }
         };
@@ -448,7 +450,7 @@ impl Formats {
                     let b = to.at(Cover);
                     let c = &mut m.from.spots[Cover as usize];
                     (c.x, c.y) = (far(cover.x, b.x), far(cover.y, b.y));
-                    (c.w, c.h) = (far(cover.w, b.w), far(cover.h, b.h));
+                    (c.w, c.h) = (far(cover.w, b.w).max(24), far(cover.h, b.h).max(24));
                 }
                 m => {
                     let from = m.as_ref().map_or(old, |m| m.show(&old));

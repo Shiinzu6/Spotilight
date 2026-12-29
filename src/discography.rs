@@ -379,7 +379,7 @@ impl Canvas {
                         Banner::draw(c, c.rect(left, y, w, m.hero), art);
                     }
                     let size = (width * 17 / (10 * data.name.chars().count().max(1) as i32))
-                        .clamp(28, (m.hero / 3).min(96));
+                        .clamp(28, (m.hero / 3).clamp(28, 96));
                     c.text(
                         x - 2,
                         base - size - 54,

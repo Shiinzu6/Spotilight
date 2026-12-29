@@ -47,7 +47,7 @@ impl Canvas {
         // Même centre que le champ dans Canvas::shell, même sur une fenêtre étroite.
         let (left, field) = self.search_field(a);
         let w = (field + 56).clamp(420, 530).min(self.w - 24);
-        let x = (left + (field - w) / 2).clamp(12, self.w - w - 12);
+        let x = (left + (field - w) / 2).clamp(12, (self.w - w - 12).max(12));
         let available = self.h - FOOT - TOP - 12;
         let results = &a.web.results.items;
         let count = if a.online.waiting || !a.online.error.is_empty() {

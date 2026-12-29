@@ -967,6 +967,10 @@ define_class!(
             }
             // Libère le moteur : Soloist s'arrête avec Sillage.
             let stopped = WINDOW.with(|w| w.try_borrow_mut().map(|mut w| *w = None).is_ok());
+            if !stopped {
+                // Fenêtre occupée : Soloist resterait ouvert et bloquerait le lancement suivant.
+                crate::engine::clear_leftover();
+            }
             // `terminate:` finit par `exit` : `run()` ne revient pas jusqu'à `main`.
             if update && stopped {
                 HOST.with(|h| h.lock.take());

@@ -185,7 +185,7 @@ impl Panes {
             left = a.slide.width(left).clamp(RAIL, room.clamp(RAIL, MAX));
         }
         if show {
-            right = a.right_width.clamp(MIN, MAX.min(space - left));
+            right = a.right_width.clamp(MIN, MAX.min(space - left).max(MIN));
         }
         let left = left + INSET;
         let end = if right > 0 { w - 16 - right } else { w - 8 };

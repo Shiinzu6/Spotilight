@@ -262,7 +262,7 @@ impl Canvas {
         } else {
             100
         };
-        let n = ((w as u64 * percent.min(scale) + scale / 2) / scale) as i32;
+        let n = ((w.max(0) as u64 * percent.min(scale) + scale / 2) / scale) as i32;
         let hot = self.hover == Some(a);
         self.fill(x, y - 2, w, 4, 2, 0x535353);
         self.fill(
@@ -785,7 +785,7 @@ impl Canvas {
         let width = end - t - 20;
         let bottom = y + n;
         let size = (((width as f32 * 1.93) / (title.chars().count().max(1) as f32)) as i32)
-            .clamp(22, (n * 42 / 100).min(96));
+            .clamp(22, (n * 42 / 100).clamp(22, 96));
         // Cette règle est réglée sur les titres français. Dans une autre langue,
         // un titre de l'app plus large, comme « Liked Songs », doit rester entier.
         let own = playlist.is_none() && a.view != View::Results;

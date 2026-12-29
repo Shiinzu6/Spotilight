@@ -502,6 +502,53 @@ mod tests {
         let r = m.bounds(area, 1.);
         assert_eq!((r.right - r.left, r.bottom - r.top), (272, 60));
     }
+    /// Tirer les bords très vite, dans tous les sens : la disposition en cours
+    /// vise une taille qui change sans arrêt, et tout reste dessinable.
+    #[test]
+    fn frantic_resizing_always_draws() {
+        let mut a = App::new(false);
+        a.act(Action::Demo, 0, None);
+        a.player.item.name = "Un titre très long 👩‍🚀 qui ne tient jamais en entier".into();
+        a.player.item.artist = "Une artiste, un groupe et leurs nombreux invités".into();
+        a.options.pastel = Some(0xb9a7ef);
+        a.options.pastel_intensity = 60;
+        let mut seed = 7u32;
+        let mut random = |n: i32| {
+            seed ^= seed << 13;
+            seed ^= seed >> 17;
+            seed ^= seed << 5;
+            (seed % n as u32) as i32
+        };
+        let steps = std::env::var("SILLAGE_PIP").map_or(1500, |n| n.parse().unwrap());
+        let mut f = Formats::default();
+        for step in 0..steps {
+            crate::glass::enable(step % 100 < 50);
+            let wide = random(3) == 0;
+            let w = MIN.0 + random(if wide { 1100 } else { 220 });
+            let h = MIN.1 + random(if wide { 500 } else { 130 });
+            f.elapse(random(120) as u64);
+            let plan = f.show(w, h, random(12) > 0);
+            for item in crate::formats::ITEMS {
+                let s = plan.at(item);
+                assert!((0..=255).contains(&s.opacity), "{item:?} {s:?} {w} × {h}");
+                assert!(s.opacity == 0 || s.w > 0, "{item:?} {s:?} {w} × {h}");
+            }
+            let frame = render::Surface::new(w, h, |p| p.fill(0)).unwrap();
+            let mut c = Canvas {
+                dc: frame.dc,
+                w,
+                h,
+                scale: 1.,
+                hits: vec![],
+                hover: [None, Some(Action::ExitMini), Some(Action::Seek)][random(3) as usize],
+            };
+            render::RESIZING.set(f.moving());
+            c.mini_plan(&a, &plan);
+            render::RESIZING.set(false);
+        }
+        crate::glass::enable(false);
+        crate::glass::set_pastel(None, 60);
+    }
     #[test]
     fn mini_controls_and_dimensions() {
         let mut a = App::new(false);

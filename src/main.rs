@@ -53,6 +53,8 @@ mod track_actions;
 mod track_menu;
 use crate::langue::tr;
 use layout::{Drag, Handle, Panes, FOOT, TOP};
+#[cfg(test)]
+mod film;
 mod pip;
 mod platform;
 mod player;

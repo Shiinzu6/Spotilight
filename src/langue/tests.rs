@@ -104,6 +104,7 @@ const ELEMENTS: &[(&str, &str)] = &[
 ];
 /// Fichiers sans texte affiché : SQL, polices, pilotage de Spotify Desktop.
 const FICHIERS: &[&str] = &[
+    "film.rs",
     "likes_db.rs",
     "blend_cache.rs",
     "lrclib.rs",

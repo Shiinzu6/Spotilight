@@ -92,6 +92,14 @@ pub fn toggle(a: &App, visible: bool) -> Option<bool> {
     })
 }
 
+/// Une image de la soie avec un son simulé, pour filmer la démonstration.
+#[cfg(test)]
+pub fn film(peak: f32, low: f32, dt: f32) {
+    STATE.with_borrow_mut(|s| {
+        s.silk.low_band(low, dt);
+        s.silk.step(peak, dt, false);
+    });
+}
 pub fn active() -> bool {
     STATE.with_borrow(|s| s.pid != 0 || s.demo || s.fading)
 }

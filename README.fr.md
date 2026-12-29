@@ -3,7 +3,7 @@
 <p align="center">Un lecteur Spotify léger et natif pour Mac et Windows, écrit en Rust.</p>
 <p align="center"><a href="../../releases/latest"><b>Télécharger</b></a> · <a href="#installer">Installer</a> · <a href="PRIVACY.md#français">Vie privée</a> · <a href="README.md">English</a></p>
 
-![Spotilight en Glass Nuit](docs/fr/glass.jpg)
+![Spotilight en Glass Nuit](docs/fr/glass.webp)
 
 - **Le DJ** : lance le DJ de Spotify en un clic, directement dans le lecteur.
 - **Les Blends** : tes Blends avec leurs titres, et qui a ajouté quoi. Retrouvés automatiquement grâce à l'app Spotify de l'ordinateur, ou ajoutés avec un lien.
@@ -17,17 +17,17 @@ Et aussi : recherche, file d'attente, historique, mini-lecteur, Spotify Connect,
 
 | Lavande | Menthe |
 |:---:|:---:|
-| ![Pastel lavande](docs/fr/pastel-lavender.jpg) | ![Pastel menthe](docs/fr/pastel-mint.jpg) |
+| ![Pastel lavande](docs/fr/pastel-lavender.webp) | ![Pastel menthe](docs/fr/pastel-mint.jpg) |
 | **Couleurs de la pochette** | **Classique** |
-| ![Couleurs qui suivent la pochette](docs/fr/pastel-cover.jpg) | ![Thème Classique](docs/fr/classic.jpg) |
+| ![Couleurs qui suivent la pochette](docs/fr/pastel-cover.webp) | ![Thème Classique](docs/fr/classic.jpg) |
 
 Toutes les teintes pastel, un verre réglable, des panneaux redimensionnables.
 
 ## Paroles en plein écran
 
-![Paroles synchronisées en plein écran](docs/fr/lyrics.jpg)
+![Paroles synchronisées en plein écran](docs/fr/lyrics.webp)
 
-<sub>Bibliothèque de démonstration : titres, pochettes, paroles et fond d'écran sont inventés.</sub>
+<sub>Bibliothèque de démonstration : titres, pochettes et paroles sont inventés.</sub>
 
 ## Installer
 

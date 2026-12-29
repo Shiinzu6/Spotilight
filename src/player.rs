@@ -284,6 +284,11 @@ impl Player {
         }
         false
     }
+    /// Position imposée, pour filmer la démonstration image par image.
+    #[cfg(test)]
+    pub fn hold(&mut self, ms: u64) {
+        (self.pos, self.anchor, self.pending_seek) = (ms, None, None);
+    }
     fn reported_position(&self) -> u64 {
         let dt = self
             .anchor

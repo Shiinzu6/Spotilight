@@ -3,7 +3,7 @@
 <p align="center">A light, native Spotify player for Mac and Windows, written in Rust.</p>
 <p align="center"><a href="../../releases/latest"><b>Download</b></a> · <a href="#install">Install</a> · <a href="PRIVACY.md">Privacy</a> · <a href="README.fr.md">Français</a></p>
 
-![Spotilight in Night Glass](docs/en/glass.jpg)
+![Spotilight in Night Glass](docs/en/glass.webp)
 
 - **DJ**: start Spotify's DJ in one click, right in the player.
 - **Blends**: your Blends with their songs, and who added what. Found automatically from the Spotify desktop app, or added with a link.
@@ -17,17 +17,17 @@ Also: search, queue, history, mini player, Spotify Connect, English and French.
 
 | Lavender | Mint |
 |:---:|:---:|
-| ![Lavender pastel](docs/en/pastel-lavender.jpg) | ![Mint pastel](docs/en/pastel-mint.jpg) |
+| ![Lavender pastel](docs/en/pastel-lavender.webp) | ![Mint pastel](docs/en/pastel-mint.jpg) |
 | **Colours from the cover** | **Classic** |
-| ![Colours that follow the cover](docs/en/pastel-cover.jpg) | ![Classic theme](docs/en/classic.jpg) |
+| ![Colours that follow the cover](docs/en/pastel-cover.webp) | ![Classic theme](docs/en/classic.jpg) |
 
 Any pastel hue, adjustable glass, resizable panels.
 
 ## Full-screen lyrics
 
-![Full-screen synced lyrics](docs/en/lyrics.jpg)
+![Full-screen synced lyrics](docs/en/lyrics.webp)
 
-<sub>Demo library: songs, covers, lyrics and wallpaper are invented.</sub>
+<sub>Demo library: songs, covers and lyrics are invented.</sub>
 
 ## Install
 

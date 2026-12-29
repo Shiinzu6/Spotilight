@@ -148,7 +148,11 @@ const LIBRES: &[(&str, &str)] = &[
         "Spotilight · Bibliothèque Spotify",
     ),
     ("cast.rs", "cast group"),
-    ("platform/mac/process.rs", "Terminal"),
+    // Journal de Soloist, reconnu mais jamais affiché.
+    ("engine.rs", "received addUser"),
+    ("engine.rs", "Access denied from backend"),
+    ("engine.rs", "login failed"),
+    ("engine.rs", "Discovery is unavailable"),
     // Dossier temporaire.
     ("platform/mac/update.rs", "Spotilight-{:016x}"),
     ("platform/mac/window.rs", "Minimize"),

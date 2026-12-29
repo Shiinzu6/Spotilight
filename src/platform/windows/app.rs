@@ -102,6 +102,16 @@ pub unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM)
     let result = WINDOW.with(|w| w.try_borrow_mut().ok()?.as_mut()?.handle(hwnd, msg, wp, lp));
     result.unwrap_or_else(|| DefWindowProcW(hwnd, msg, wp, lp))
 }
+/// Un geste dans le panneau du volume.
+pub unsafe fn popup_event(hwnd: HWND, event: super::popup::Event, y: i32) {
+    WINDOW.with(|w| {
+        if let Ok(mut w) = w.try_borrow_mut() {
+            if let Some(w) = w.as_mut() {
+                w.volume_event(hwnd, event, y);
+            }
+        }
+    });
+}
 pub unsafe fn style_window(hwnd: HWND) -> i32 {
     let set = |attr: i32, value: i32| {
         DwmSetWindowAttribute(

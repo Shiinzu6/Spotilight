@@ -3,7 +3,8 @@ use crate::platform::process;
 pub use crate::platform::process::{app_ram, home};
 use serde_json::Value;
 use std::{
-    fs, io,
+    fs,
+    io::{self, BufRead, BufReader, Read},
     net::{Ipv4Addr, TcpStream},
     path::PathBuf,
     process::{Child, Command, Stdio},
@@ -19,10 +20,128 @@ pub fn binary() -> PathBuf {
 
 pub struct Engine {
     child: Child,
-    pub setup: bool,
     pub connected: bool,
     started: Instant,
     pipe: Option<(SyncSender<Value>, Receiver<Value>)>,
+    journal: Option<Receiver<Sign>>,
+    pairing: Pairing,
+    /// Ce qui bloque l'association, à afficher tant que Spotify n'est pas relié.
+    pub advice: Option<Advice>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Advice {
+    pub text: &'static str,
+    /// La clé peut être en cause : proposer de la changer.
+    pub key: bool,
+}
+
+/// Lignes du journal de Soloist utiles pendant l'association. Le reste est
+/// jeté aussitôt : rien n'est gardé ni écrit.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Sign {
+    Asked,
+    Denied,
+    Refused,
+    NoDiscovery,
+}
+
+impl Sign {
+    fn read(line: &str) -> Option<Self> {
+        [
+            ("received addUser", Self::Asked),
+            ("session_access_denied", Self::Denied),
+            ("Access denied from backend", Self::Denied),
+            ("login failed", Self::Refused),
+            ("Discovery is unavailable", Self::NoDiscovery),
+        ]
+        .into_iter()
+        .find_map(|(text, sign)| line.contains(text).then_some(sign))
+    }
+}
+
+/// Avancée de l'association : Spotify peut rester sur « Connexion » sans fin.
+struct Pairing {
+    since: Instant,
+    asked: Option<Instant>,
+    problem: Option<Sign>,
+    done: bool,
+}
+
+impl Pairing {
+    fn new(now: Instant) -> Self {
+        Self {
+            since: now,
+            asked: None,
+            problem: None,
+            done: false,
+        }
+    }
+    fn sign(&mut self, sign: Sign, now: Instant) {
+        match sign {
+            // Nouvel essai. Spotify répète sa demande toutes les 30 s : garder la première.
+            Sign::Asked => {
+                self.asked = self.asked.filter(|_| self.problem.is_none()).or(Some(now));
+                self.problem = None;
+            }
+            // Un refus de Spotify est suivi d'un échec général, moins précis.
+            Sign::Refused if self.problem == Some(Sign::Denied) => {}
+            _ => self.problem = Some(sign),
+        }
+    }
+    fn event(&mut self, event: &Value, now: Instant) {
+        if event["type"] == "auth_state" {
+            let done = event["logged_in"] == true;
+            if self.done && !done {
+                *self = Self::new(now);
+            }
+            self.done = done;
+        }
+    }
+    fn advice(&self, now: Instant) -> Option<Advice> {
+        if self.done {
+            return None;
+        }
+        let text = match self.problem {
+            Some(Sign::Denied) => Some(tr(
+                "Spotify refuse l’accès. Utilise le compte Premium qui a créé la clé.",
+            )),
+            Some(Sign::Refused) => Some(tr(
+                "Soloist n’a pas pu se connecter et demande de vérifier ta clé.",
+            )),
+            Some(Sign::NoDiscovery) => Some(tr(
+                "Spotify ne peut pas trouver Spotilight. Redémarre l’ordinateur et réessaie.",
+            )),
+            _ => match self.asked {
+                Some(t) if now.duration_since(t) > Duration::from_secs(20) => Some(tr(
+                    "Spotify n’arrive pas à terminer. Vérifie ta clé ou essaie sur ton téléphone.",
+                )),
+                None if now.duration_since(self.since) > Duration::from_secs(90) => Some(tr(
+                    "Rien reçu de Spotify. Vérifie le Wi-Fi, le VPN et l’accès au réseau local.",
+                )),
+                _ => None,
+            },
+        };
+        text.map(|text| Advice {
+            text,
+            key: self.asked.is_some() && self.problem != Some(Sign::NoDiscovery)
+                || matches!(self.problem, Some(Sign::Denied | Sign::Refused)),
+        })
+    }
+}
+
+/// Lit le journal jusqu'au bout, sinon Soloist se bloquerait en écrivant.
+fn listen(source: impl Read + Send + 'static) -> Receiver<Sign> {
+    let (tx, rx) = mpsc::channel();
+    thread::spawn(move || {
+        for line in BufReader::new(source).split(b'\n') {
+            let Ok(line) = line else { break };
+            if let Some(sign) = Sign::read(&String::from_utf8_lossy(&line)) {
+                let _ = tx.send(sign);
+            }
+        }
+    });
+    rx
 }
 
 /// Nom affiché dans Spotify Connect. Les dossiers et identifiants gardent « Sillage »
@@ -31,7 +150,6 @@ pub const NAME: &str = "Spotilight";
 
 pub enum Update {
     Wait,
-    Configured,
     Failed(&'static str),
 }
 
@@ -39,13 +157,10 @@ impl Engine {
     pub fn pid(&self) -> u32 {
         self.child.id()
     }
-    pub fn spawn(setup: bool) -> io::Result<Self> {
+    pub fn spawn() -> io::Result<Self> {
         let data = home().join("data");
         fs::create_dir_all(&data)?;
-        if setup {
-            // Le terminal du processus officiel reçoit la clé directement.
-            return Ok(Self::started(process::setup_key(&data)?, true));
-        }
+        let (journal, output) = io::pipe()?;
         let mut cmd = Command::new(binary());
         cmd.current_dir(home());
         cmd.args([
@@ -59,27 +174,34 @@ impl Engine {
         ])
         .arg(home().join("cache"))
         .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null());
+        .stdout(output.try_clone()?)
+        .stderr(output);
+        // Le journal complet ne sert qu'avant la première association.
+        if !data.join("credentials").is_dir() {
+            cmd.arg("--verbose");
+        }
         crate::audio::Audio::load().configure(&mut cmd);
         process::hide_console(&mut cmd);
         let child = cmd.arg("--data-dir").arg(data).spawn()?;
-        Ok(Self::started(child, false))
+        let mut engine = Self::started(child);
+        engine.journal = Some(listen(journal));
+        Ok(engine)
     }
-    fn started(child: Child, setup: bool) -> Self {
+    fn started(child: Child) -> Self {
         Self {
             child,
-            setup,
             connected: false,
             started: Instant::now(),
             pipe: None,
+            journal: None,
+            pairing: Pairing::new(Instant::now()),
+            advice: None,
         }
     }
     pub fn update(&mut self, events: &mut Vec<Value>) -> Update {
         match self.child.try_wait() {
-            Ok(Some(exit)) if self.setup && exit.success() => return Update::Configured,
-            Ok(Some(_)) if self.setup => {
-                return Update::Failed(tr("Clé non enregistrée. Relance la saisie dans Soloist."))
+            Ok(Some(exit)) if exit.code() == Some(10) => {
+                return Update::Failed(tr("Soloist a expiré. Mets-le à jour pour continuer."))
             }
             Ok(Some(_)) | Err(_) => {
                 return Update::Failed(tr(
@@ -87,9 +209,6 @@ impl Engine {
                 ))
             }
             _ => {}
-        }
-        if self.setup {
-            return Update::Wait;
         }
         if self.pipe.is_none() {
             if self.started.elapsed() > Duration::from_secs(20) {
@@ -112,6 +231,7 @@ impl Engine {
                 match rx.try_recv() {
                     Ok(e) => {
                         self.connected = true;
+                        self.pairing.event(&e, Instant::now());
                         events.push(e);
                     }
                     Err(mpsc::TryRecvError::Empty) => break,
@@ -129,6 +249,13 @@ impl Engine {
                 return Update::Failed(tr("Connexion locale impossible. Relance le moteur."));
             }
         }
+        let now = Instant::now();
+        if let Some(journal) = &self.journal {
+            for sign in journal.try_iter() {
+                self.pairing.sign(sign, now);
+            }
+        }
+        self.advice = self.pairing.advice(now);
         Update::Wait
     }
     pub fn send(&self, v: Value) -> bool {
@@ -198,7 +325,7 @@ mod tests {
     #[test]
     #[ignore = "Démarrage explicite de Soloist uniquement quand Spotilight est fermé."]
     fn startup_probe() {
-        let mut engine = Engine::spawn(false).expect("Soloist installé");
+        let mut engine = Engine::spawn().expect("Soloist installé");
         let mut state = crate::player::Player::default();
         let mut snapshot = false;
         let mut queue = false;
@@ -271,6 +398,49 @@ mod tests {
             player.item.duration > 0
         );
         assert!(player.paired && snapshot && queue);
+    }
+    #[test]
+    fn pairing_explains_what_blocks() {
+        let t = Instant::now();
+        let at = |s| t + Duration::from_secs(s);
+        let read = |line: &str| Sign::read(line).unwrap();
+        let asked = read("21:20:49.669 I [f:296 ] zeroconf: received addUser");
+        let denied = read("E Auth code grant failed, error: session_access_denied");
+        let refused = read("2026-10-19 08:18:40.695: login failed: make sure the API key is valid");
+        assert_eq!(Sign::read("I zeroconf: received getInfo"), None);
+        let mut p = Pairing::new(t);
+        assert!(p.advice(at(60)).is_none());
+        let silent = p.advice(at(91)).unwrap();
+        // Spotify répète sa demande sans que l'attente reparte de zéro.
+        p.sign(asked, at(100));
+        assert!(p.advice(at(110)).is_none());
+        p.sign(asked, at(115));
+        let stuck = p.advice(at(121)).unwrap();
+        // Le refus précis l'emporte sur l'échec général qui le suit.
+        p.sign(denied, at(122));
+        p.sign(refused, at(122));
+        let no_access = p.advice(at(122)).unwrap();
+        assert!(!silent.key && stuck.key && no_access.key);
+        // Un nouvel essai efface l'ancien problème.
+        p.sign(asked, at(130));
+        assert!(p.advice(at(131)).is_none());
+        p.sign(refused, at(132));
+        let bad_key = p.advice(at(132)).unwrap();
+        assert_eq!(
+            std::collections::HashSet::from([silent, stuck, no_access, bad_key].map(|a| a.text))
+                .len(),
+            4
+        );
+        p.event(&json!({"type":"auth_state","logged_in":true}), at(133));
+        assert!(p.advice(at(900)).is_none());
+        p.event(&json!({"type":"auth_state","logged_in":false}), at(901));
+        assert!(p.advice(at(902)).is_none() && p.advice(at(1000)).is_some());
+    }
+    #[test]
+    fn journal_is_read_to_the_end() {
+        let text = b"rien\n\xff\xfe\nI zeroconf: received addUser\nlogin failed: make sure";
+        let signs: Vec<_> = listen(&text[..]).iter().collect();
+        assert_eq!(signs, [Sign::Asked, Sign::Refused]);
     }
     #[test]
     fn loopback() {

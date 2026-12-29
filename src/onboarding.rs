@@ -1,4 +1,4 @@
-//! First run and account settings. The Soloist key is entered in Soloist only.
+//! First run and account settings.
 use crate::langue::tr;
 use crate::platform::sys::Graphics::Gdi::DT_CENTER;
 use crate::{
@@ -16,6 +16,7 @@ pub(crate) struct Guide {
     pub engine_error: Option<&'static str>,
     pub login_error: Option<String>,
     pub key_opened: bool,
+    pub key: crate::soloist_key::Entry,
     pub dashboard_opened: bool,
     pub copied: bool,
     pub deferred: bool,
@@ -95,7 +96,7 @@ impl App {
                 "Installation impossible. Vérifie le réseau ou ouvre le guide officiel.",
             ));
         } else if self.configured {
-            self.start(false);
+            self.start();
         }
         true
     }
@@ -322,54 +323,7 @@ impl Canvas {
         let err = guide.engine_error;
         if !a.prefs {
             if let Some(e) = &a.engine {
-                if e.setup {
-                    let s = Sheet::new(
-                        self,
-                        left,
-                        0,
-                        tr("Enregistre ta clé Soloist"),
-                        crate::os!(
-                            tr("Une fenêtre de saisie Spotify s’est ouverte sur ce PC."),
-                            tr("Une fenêtre Terminal s’est ouverte pour Spotify.")
-                        ),
-                    );
-                    s.line(
-                        self,
-                        0,
-                        g::LINK,
-                        tr("Copie ta clé personnelle"),
-                        tr("Retrouve-la dans Spotify for Developers."),
-                        Some((tr("Page Soloist"), KeyPage, false)),
-                    );
-                    s.line(
-                        self,
-                        1,
-                        g::PC,
-                        tr("Dans la fenêtre Soloist, colle la clé"),
-                        crate::os!(
-                            tr("Utilise Ctrl + V. La saisie reste masquée."),
-                            tr("Utilise ⌘ V. La saisie reste masquée.")
-                        ),
-                        None,
-                    );
-                    s.line(
-                        self,
-                        2,
-                        g::PLAY,
-                        tr("Valide avec Entrée"),
-                        tr("Spotilight lancera le lecteur automatiquement."),
-                        None,
-                    );
-                    s.foot(
-                        self,
-                        crate::os!(
-                            tr("Utilise Alt + Tab pour retrouver la fenêtre Soloist."),
-                            tr("Utilise ⌘ Tab pour retrouver la fenêtre Terminal.")
-                        ),
-                        false,
-                        None,
-                    );
-                } else {
+                {
                     let s = Sheet::new(
                         self,
                         left,
@@ -386,11 +340,12 @@ impl Canvas {
                         0,
                         g::SPOTIFY,
                         tr("Ouvre Spotify"),
-                        crate::os!(
-                            tr("Sur ce PC ou sur ton téléphone, sur le même réseau."),
-                            tr("Sur ce Mac ou sur ton téléphone, sur le même réseau.")
-                        ),
-                        Some((tr("Ouvrir Spotify"), OpenDesktop, e.connected)),
+                        tr("De préférence sur ton téléphone, même Wi-Fi et même compte."),
+                        Some((
+                            tr("Ouvrir Spotify"),
+                            OpenDesktop,
+                            e.connected && e.advice.is_none(),
+                        )),
                     );
                     s.line(
                         self,
@@ -413,7 +368,9 @@ impl Canvas {
                     );
                     s.foot(
                         self,
-                        if e.connected {
+                        if let Some(advice) = e.advice {
+                            advice.text
+                        } else if e.connected {
                             tr("En attente de l’association dans Spotify…")
                         } else {
                             crate::os!(
@@ -421,8 +378,12 @@ impl Canvas {
                                 tr("Connexion au moteur audio de ce Mac…")
                             )
                         },
-                        false,
-                        Some((tr("Configuration"), Settings)),
+                        e.advice.is_some(),
+                        Some(if e.advice.is_some_and(|a| a.key) {
+                            (tr("Changer la clé"), Setup)
+                        } else {
+                            (tr("Configuration"), Settings)
+                        }),
                     );
                 }
                 return;
@@ -509,32 +470,66 @@ impl Canvas {
                 tr("Génère ta clé Soloist")
             },
             tr("Connecte-toi avec ton compte Spotify Premium."),
-            Some((tr("Obtenir ma clé"), KeyPage, !saved && !guide.key_opened)),
-        );
-        s.line(
-            self,
-            1,
-            if saved { g::TICK } else { g::LINK },
-            if saved {
-                tr("Clé Soloist enregistrée")
-            } else {
-                tr("Saisis ta clé dans Soloist")
-            },
-            if saved {
-                tr("Changer de clé interrompt la lecture.")
-            } else {
-                tr("Colle-la dans le terminal, puis appuie sur Entrée.")
-            },
             Some((
-                if saved {
-                    tr("Changer la clé")
-                } else {
-                    tr("Saisir ma clé")
-                },
-                Setup,
-                !saved && guide.key_opened,
+                tr("Obtenir ma clé"),
+                KeyPage,
+                !saved && !guide.key_opened && guide.key.key.is_none(),
             )),
         );
+        let entry = &guide.key;
+        if entry.saving.is_some() {
+            s.line(
+                self,
+                1,
+                g::LINK,
+                tr("Enregistrement de ta clé…"),
+                tr("Soloist la garde sur cet ordinateur."),
+                None,
+            );
+        } else if let Some((key, shape)) = entry.key.as_ref().filter(|_| a.key_entry()) {
+            let good = shape.warning().is_none();
+            s.line(
+                self,
+                1,
+                g::LINK,
+                key,
+                crate::os!(
+                    tr("Vérifie ta clé avant de l’enregistrer. Ctrl + V pour la remplacer."),
+                    tr("Vérifie ta clé avant de l’enregistrer. ⌘ V pour la remplacer.")
+                ),
+                Some((
+                    if good {
+                        tr("Enregistrer ma clé")
+                    } else {
+                        tr("Garder quand même")
+                    },
+                    SaveKey,
+                    good,
+                )),
+            );
+        } else if a.key_entry() {
+            s.line(
+                self,
+                1,
+                g::LINK,
+                tr("Colle ta clé Soloist"),
+                tr("Elle commence par spak_. Ce n’est pas le Client ID."),
+                Some((
+                    tr("Coller ma clé"),
+                    PasteKey,
+                    guide.key_opened || entry.error.is_some(),
+                )),
+            );
+        } else {
+            s.line(
+                self,
+                1,
+                g::TICK,
+                tr("Clé Soloist enregistrée"),
+                tr("Changer de clé interrompt la lecture."),
+                Some((tr("Changer la clé"), Setup, false)),
+            );
+        }
         s.line(
             self,
             2,
@@ -553,12 +548,21 @@ impl Canvas {
                 tr("Après la saisie, choisis Spotilight dans Spotify.")
             },
             if saved {
-                Some((tr("Relancer Soloist"), Start, !a.ready()))
+                Some((tr("Relancer Soloist"), Start, !a.ready() && !a.key_entry()))
             } else {
                 None
             },
         );
-        if saved && err.is_some() && a.engine.is_none() {
+        let warning = entry
+            .error
+            .or(entry.key.as_ref().and_then(|(_, shape)| shape.warning()));
+        if let Some(warning) = warning {
+            let again = entry
+                .key
+                .is_some()
+                .then_some((tr("Coller ma clé"), PasteKey));
+            s.foot(self, warning, true, again.or(back));
+        } else if saved && err.is_some() && a.engine.is_none() && !a.key_entry() {
             s.foot(
                 self,
                 err.unwrap_or_default(),
@@ -568,7 +572,7 @@ impl Canvas {
         } else if !saved && back.is_none() {
             s.foot(
                 self,
-                err.unwrap_or(tr("Ta clé reste privée dans Soloist.")),
+                err.unwrap_or(tr("Spotilight donne ta clé à Soloist et ne la garde pas.")),
                 err.is_some(),
                 Some((tr("Clé déjà saisie"), Start)),
             );
@@ -841,7 +845,7 @@ mod tests {
             };
             for (name, expected) in [
                 ("install", InstallSoloist),
-                ("setup", Setup),
+                ("setup", PasteKey),
                 ("login", SignIn),
                 ("ready", Authorize),
                 ("error", SignIn),
@@ -887,6 +891,8 @@ mod tests {
                             | Download
                             | KeyPage
                             | Setup
+                            | PasteKey
+                            | SaveKey
                             | Start
                             | Dashboard
                             | CopyRedirect

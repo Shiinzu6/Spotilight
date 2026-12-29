@@ -9,7 +9,9 @@ pub const MIN: i32 = 280;
 pub const MAX: i32 = 420;
 pub const LARGE: i32 = 584;
 pub const INSET: i32 = 15;
-pub const MINI: i32 = 72 + INSET;
+/// Colonne d'icônes seule.
+pub const RAIL: i32 = 72;
+pub const MINI: i32 = RAIL + INSET;
 // LARGE change la disposition des outils, jamais la position du séparateur.
 fn library_width(desired: i32, available: i32) -> i32 {
     if available < MIN {
@@ -143,6 +145,13 @@ pub struct Panes {
 }
 impl Panes {
     pub fn at(a: &App, w: i32, h: i32) -> Self {
+        Self::build(a, w, h, true)
+    }
+    /// Place du séparateur une fois tout mouvement terminé.
+    pub fn resting(a: &App, w: i32, h: i32) -> Self {
+        Self::build(a, w, h, false)
+    }
+    fn build(a: &App, w: i32, h: i32, live: bool) -> Self {
         let bottom = h - FOOT;
         let tracks = a.tracks_visible();
         let show = a.panel && tracks && w >= MINI + MIDDLE + 16 + MIN;
@@ -168,9 +177,15 @@ impl Panes {
                 left = (left - need / 2).max(MIN);
                 left = library_width(left, space - MIN);
             }
-            right = a.right_width.clamp(MIN, MAX.min(space - left));
         } else if left > 72 {
             left = library_width(left, space);
+        }
+        if live {
+            let room = if show { space - MIN } else { space };
+            left = a.slide.width(left).clamp(RAIL, room.clamp(RAIL, MAX));
+        }
+        if show {
+            right = a.right_width.clamp(MIN, MAX.min(space - left));
         }
         let left = left + INSET;
         let end = if right > 0 { w - 16 - right } else { w - 8 };
@@ -229,19 +244,35 @@ impl App {
         self.offset = 0;
         self.page.jump(0);
     }
+    /// Bord gauche utilisé pour ranger les cartes. Un bouton les envoie
+    /// directement à leur place finale, sans passer par chaque nombre de colonnes.
+    pub fn cards_left(&self, left: i32, w: i32, h: i32) -> i32 {
+        if self.slide.direct() {
+            Panes::resting(self, w, h).left
+        } else {
+            left
+        }
+    }
     pub fn fit(&mut self, w: i32, h: i32) {
+        self.slide.tick(Panes::resting(self, w, h).left - INSET);
         let panes = Panes::at(self, w, h);
+        let cards = self.cards_left(panes.left, w, h);
         self.order.refresh(&self.web.lists.items);
         let total = self.web.lists.items.len() + 1;
-        let (max, step, columns) = sidebar::range(panes.left, h, self.list_mode, total);
+        let (max, step, columns) = sidebar::range(cards, h, self.list_mode, total);
         let pos =
             self.rail
                 .rail_anchor
-                .reflow(panes.left, self.rail.pos, max, step, columns, total);
+                .reflow(cards, self.rail.pos, max, step, columns, total);
         self.rail.target += pos - self.rail.pos;
         self.rail.pos = pos;
         self.rail.limit(max);
-        self.list_offset = sidebar::offset(panes.left, self.rail.pos, step, columns);
+        self.list_offset = sidebar::offset(cards, self.rail.pos, step, columns);
+        self.slide.settle(
+            sidebar::Layout::new(cards, h, self.list_mode),
+            self.rail.pos,
+            total,
+        );
         let row = self.row_height();
         let count = self.row_count();
         let start = if matches!(self.view, View::Artist | View::Album) {

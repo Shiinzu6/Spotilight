@@ -214,6 +214,10 @@ impl Method {
         }
     }
 }
+// Les playlists ont leur propre autorisation, distincte de celle des likes.
+fn edits_list(method: Method, path: &str) -> bool {
+    method != Method::Get && (path.starts_with("/v1/playlists/") || path == "/v1/me/playlists")
+}
 fn library_grant(data: &Value, previous: bool) -> bool {
     data["scope"].as_str().map_or(previous, |scope| {
         scope
@@ -470,21 +474,9 @@ impl Session {
     pub(crate) fn api(&mut self, method: Method, path: &str) -> Result<Value> {
         self.call(method, path, "", false)
     }
-    pub(crate) fn add_to_list(&mut self, id: &str, uri: &str) -> Result<()> {
-        if id.len() != 22
-            || !id.bytes().all(|b| b.is_ascii_alphanumeric())
-            || !uri.starts_with("spotify:track:")
-            || crate::player::spotify_uri(uri).as_deref() != Some(uri)
-        {
-            return Err(tr("Titre ou playlist invalide.").into());
-        }
-        self.call(
-            Method::Post,
-            &format!("/v1/playlists/{id}/items"),
-            &json!({"uris":[uri]}).to_string(),
-            false,
-        )
-        .map(|_| ())
+    /// Requête avec un corps JSON, pour les playlists.
+    pub(crate) fn lists(&mut self, method: Method, path: &str, body: &str) -> Result<Value> {
+        self.call(method, path, body, false)
     }
     pub(crate) fn playback(&mut self, method: Method, path: &str, body: &str) -> Result<Value> {
         self.call(method, path, body, true)
@@ -495,8 +487,9 @@ impl Session {
             self.restore_likes_limit();
         }
         self.limits.check(path, Instant::now())?;
+        let editing = edits_list(method, path);
         let check = |s: &Self| {
-            if playback || (method == Method::Post && path.starts_with("/v1/playlists/")) {
+            if playback || editing {
                 Ok(())
             } else {
                 s.check_grant(method)
@@ -515,9 +508,7 @@ impl Session {
         }
         match pair.0 {
             200 | 201 => Ok(pair.1),
-            403 if method == Method::Post && path.starts_with("/v1/playlists/") => {
-                Err(tr(EDIT_LIST).into())
-            }
+            403 if editing => Err(tr(EDIT_LIST).into()),
             204 if playback => Ok(Value::Null),
             403 if playback && pair.1["error"]["reason"].is_string() => {
                 Err(tr("Commande refusée par cet appareil.").into())

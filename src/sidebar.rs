@@ -5,7 +5,8 @@ use crate::{
     app::{Action, App},
     catalog::View,
     icons as g,
-    layout::{self, Handle, FOOT, INSET, LARGE, MIN, TOP},
+    layout::{self, Handle, FOOT, INSET, LARGE, MIN, RAIL, TOP},
+    slide::lerp,
     ui::{Canvas, ACCENT, CARD, DIM, HOVER, LINE, TEXT},
 };
 
@@ -15,16 +16,27 @@ const PADDING: i32 = 12;
 const TOOLS: i32 = 42;
 const DOCK: i32 = LARGE - TOOLS;
 const SIDE_BY_SIDE: i32 = 420;
+/// Largeur où deux colonnes de petites pochettes tiennent côte à côte.
+const PAIR: i32 = 136;
+/// Milieu de la colonne d'icônes, fixe pendant que le panneau s'élargit.
+const MIDDLE: i32 = X + RAIL / 2;
 
+/// Ouverture du panneau, de la colonne d'icônes (0) à la bibliothèque (1).
+fn opening(width: i32) -> f32 {
+    ((width - RAIL) as f32 / (MIN - RAIL) as f32).clamp(0., 1.)
+}
+fn fade(t: f32, from: f32, to: f32) -> i32 {
+    (((t - from) / (to - from)).clamp(0., 1.) * 255.).round() as i32
+}
 pub fn rail_top(left: i32) -> i32 {
-    TOP + if left - INSET < MIN { 159 } else { 108 }
+    TOP + lerp(159, 108, opening(left - INSET))
 }
 
 // Les outils se rangent à droite, puis remontent de 1 px par pixel gagné.
 fn tools_height(left: i32) -> i32 {
     let width = left - INSET;
     if width < MIN {
-        0
+        lerp(0, TOOLS, opening(width))
     } else {
         (LARGE - width).clamp(0, TOOLS)
     }
@@ -81,53 +93,169 @@ impl Anchor {
     }
 }
 
-struct Layout {
+/// Place d'une carte de la bibliothèque, texte compris.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Card {
+    /// Cellule : x, y, largeur, hauteur.
+    cell: [i32; 4],
+    x: i32,
+    y: i32,
+    tile: i32,
+    label: Label,
+    /// Texte de l'ancienne disposition, tant qu'il s'efface.
+    old: Option<Label>,
+}
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Label {
+    /// À droite de la pochette, sinon dessous.
+    side: bool,
+    width: i32,
+    opacity: i32,
+}
+impl Card {
+    #[cfg(test)]
+    pub fn corner(&self) -> [i32; 3] {
+        [self.x, self.y, self.tile]
+    }
+    pub fn toward(self, to: Self, t: f32) -> Self {
+        let step = |a: i32, b: i32| lerp(a, b, t);
+        let (mut label, mut old) = (to.label, None);
+        if self.label.side == to.label.side {
+            label.opacity = step(self.label.opacity, to.label.opacity);
+            label.width = step(self.label.width, to.label.width);
+        } else {
+            label.opacity = lerp(0, label.opacity, (t * 2. - 1.).max(0.));
+            old = Some(Label {
+                opacity: lerp(self.label.opacity, 0, (t * 2.).min(1.)),
+                ..self.label
+            });
+        }
+        Self {
+            cell: std::array::from_fn(|i| step(self.cell[i], to.cell[i])),
+            x: step(self.x, to.x),
+            y: step(self.y, to.y),
+            tile: step(self.tile, to.tile),
+            label,
+            old,
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+pub struct Layout {
     width: i32,
     compact: bool,
+    list: bool,
     columns: usize,
     first_y: i32,
     step: i32,
     tile: i32,
+    pad: i32,
+    inner: i32,
     last_y: i32,
 }
 
 impl Layout {
-    fn new(left: i32, h: i32, list_mode: bool) -> Self {
+    pub fn new(left: i32, h: i32, list_mode: bool) -> Self {
         let width = left - INSET;
-        let compact = width < MIN;
-        let grid = width - 2 * INNER;
         // Une seule largeur minimale, sinon le passage à 421 px retire
         // une colonne alors que le panneau vient de s'agrandir.
-        let columns = if list_mode || compact {
+        let columns = if list_mode || width < PAIR {
             1
         } else {
-            (grid / 130).clamp(1, 3) as usize
+            ((width - 2 * INNER) / 130).clamp(2, 3) as usize
         };
+        // Les pochettes gardent la taille des icônes quand la deuxième colonne
+        // apparaît, puis grandissent avec le panneau.
+        let open = if columns == 1 {
+            1.
+        } else {
+            ((width - PAIR) as f32 / (MIN - PAIR) as f32).clamp(0., 1.)
+        };
+        let inner = lerp(4, INNER, open);
+        let pad = if columns == 1 {
+            8
+        } else {
+            lerp(8, PADDING, open)
+        };
+        let grid = width - 2 * inner;
         let tile = if columns == 1 {
             48
         } else {
-            (grid + columns as i32 / 2) / columns as i32 - 2 * PADDING
+            (grid + columns as i32 / 2) / columns as i32 - 2 * pad
         };
         Self {
             width,
-            compact,
+            compact: width < if list_mode { MIN } else { PAIR },
+            list: list_mode,
             columns,
-            first_y: rail_top(left) + tools_height(left) + if columns == 1 { 8 } else { PADDING },
-            step: if columns > 1 { tile + 76 } else { 64 },
+            first_y: rail_top(left) + tools_height(left) + pad,
+            step: if columns > 1 {
+                tile + lerp(16, 76, open)
+            } else {
+                64
+            },
             tile,
+            pad,
+            inner,
             last_y: h - FOOT - 8,
         }
+    }
+    /// Passer de l'une à l'autre ne déplace pas les cartes de rang.
+    pub fn same_flow(&self, other: &Self) -> bool {
+        (self.columns, self.list) == (other.columns, other.list)
     }
 
     // Arrondir les limites plutôt que la largeur évite de décaler la dernière colonne.
     fn card(&self, col: i32) -> (i32, i32) {
         if self.columns == 1 {
-            let margin = if self.compact { 4 } else { INNER };
-            return (X + margin, self.width - margin * 2);
+            if !self.list {
+                return (X + 4, RAIL - 13);
+            }
+            let open = opening(self.width);
+            let margin = lerp(4, INNER, open);
+            // La colonne d'icônes laisse la place de la barre de défilement.
+            return (X + margin, self.width - margin * 2 - lerp(5, 0, open));
         }
         let n = self.columns as i32;
-        let edge = |i| ((self.width - 2 * INNER) * i + n / 2) / n;
-        (X + INNER + edge(col), edge(col + 1) - edge(col))
+        let edge = |i| ((self.width - 2 * self.inner) * i + n / 2) / n;
+        (X + self.inner + edge(col), edge(col + 1) - edge(col))
+    }
+    pub fn place(&self, index: usize, pos: i32) -> Card {
+        let y = self.first_y + (index / self.columns) as i32 * self.step - pos;
+        let (bx, bw) = self.card((index % self.columns) as i32);
+        let open = opening(self.width);
+        let (x, label) = if self.columns > 1 {
+            let label = Label {
+                side: false,
+                width: self.tile,
+                opacity: fade(open, 0.55, 1.),
+            };
+            (bx + self.pad, label)
+        } else if self.list {
+            // Le texte est découvert par le panneau au lieu d'être recoupé à chaque pixel.
+            let label = Label {
+                side: true,
+                width: self.width.max(MIN) - 2 * INNER - 76,
+                opacity: fade(open, 0.15, 0.7),
+            };
+            (lerp(MIDDLE - 26, X + INNER + 8, open), label)
+        } else {
+            let label = Label {
+                side: false,
+                width: self.tile,
+                opacity: 0,
+            };
+            (MIDDLE - 26 + (self.width - RAIL).max(0) / 32, label)
+        };
+        Card {
+            cell: [bx, y - self.pad, bw, self.step],
+            x,
+            y,
+            tile: self.tile,
+            label,
+            old: None,
+        }
     }
 }
 pub fn range(left: i32, h: i32, list_mode: bool, total: usize) -> (i32, i32, usize) {
@@ -140,82 +268,41 @@ pub fn range(left: i32, h: i32, list_mode: bool, total: usize) -> (i32, i32, usi
 impl Canvas {
     pub fn sidebar(&mut self, a: &App, left: i32) {
         use Action::*;
-        let layout = Layout::new(left, self.h, a.list_mode);
-        let width = layout.width;
+        let layout = Layout::new(a.cards_left(left, self.w, self.h), self.h, a.list_mode);
+        let width = left - INSET;
         let edge = left - 8;
-        let middle = X + width / 2;
         self.fill(X, TOP, width, self.h - FOOT - TOP, 8, CARD);
-        if layout.compact {
-            let hot = self.hover == Some(Sidebar);
-            self.glyph(
-                middle,
-                99,
-                if hot { g::LEFT_PANEL } else { g::LIBRARY },
-                24,
-                if hot { TEXT } else { DIM },
-            );
-            self.zone(middle - 20, 79, 40, 40, Sidebar);
-            self.fill(
-                middle - 18,
-                127,
-                36,
-                36,
-                18,
-                if self.hover == Some(OpenBlend) {
-                    HOVER
-                } else {
-                    0x202020
-                },
-            );
-            self.glyph(
-                middle,
-                145,
-                g::ADD,
-                16,
-                if self.hover == Some(OpenBlend) {
-                    TEXT
-                } else {
-                    DIM
-                },
-            );
-            self.zone(middle - 18, 127, 36, 36, OpenBlend);
-            let active = a.player.dj_active() && a.player.active && a.connect.selected.is_none();
-            self.fill(
-                middle - 18,
-                171,
-                36,
-                36,
-                18,
-                if active {
-                    ACCENT
-                } else if self.hover == Some(Dj) {
-                    LINE
-                } else {
-                    HOVER
-                },
-            );
-            self.text(
-                middle - 18,
-                171,
-                36,
-                36,
-                tr("DJ"),
-                14,
-                700,
-                if active { CARD } else { TEXT },
-                DT_CENTER,
-            );
-            self.zone(middle - 18, 171, 36, 36, Dj);
-        } else {
-            self.library_header(a, edge);
-        }
-
+        let open = opening(width);
         let top = rail_top(left);
         let bottom = layout.last_y;
+        if open <= 0. {
+            self.icon_header(a);
+        } else if open >= 1. {
+            self.library_header(a, edge);
+        } else {
+            // L'en-tête large garde sa mise en page finale, le panneau la découvre.
+            let height = (top - TOP).max(146);
+            self.clipped(X, TOP, width, height, |c| {
+                let area = c.rect(X, TOP, width, height);
+                c.faded(area, 255 - fade(open, 0., 0.45), |c| c.icon_header(a));
+                c.faded(area, fade(open, 0.4, 1.), |c| {
+                    c.library_header(a, X + MIN)
+                });
+            });
+        }
+
+        // Les outils attendent à leur place finale pendant l'ouverture.
+        let shelf = TOP + 108;
+        if width < DOCK && tools_height(left) > a.rail.pos {
+            let cy = shelf + 18 - a.rail.pos;
+            self.clipped(X, shelf, width, bottom - shelf, |canvas| {
+                let area = canvas.rect(X, cy - 18, width, 36);
+                canvas.faded(area, fade(open, 0.4, 1.), |c| {
+                    c.library_tools(a, edge.max(X + MIN), cy)
+                });
+            });
+        }
         self.clipped(X, top, width, bottom - top, |canvas| {
-            if width < DOCK && tools_height(left) > a.rail.pos {
-                canvas.library_tools(a, edge, top + 18 - a.rail.pos);
-            }
             canvas.library_cards(a, &layout);
         });
         if a.rail.max > 0
@@ -236,26 +323,22 @@ impl Canvas {
     fn library_cards(&mut self, a: &App, layout: &Layout) {
         use Action::*;
         let width = layout.width;
-        let middle = X + width / 2;
         let total = 1 + a.web.lists.items.len();
         let top = layout.first_y;
         let bottom = layout.last_y;
         let grid = layout.columns > 1;
-        let pad = if grid { PADDING } else { 8 };
-        for index in a.list_offset..total {
-            let row = (index / layout.columns) as i32;
-            let col = (index % layout.columns) as i32;
-            let y = top + row * layout.step - a.rail.pos;
-            if y - pad >= bottom {
+        let moving = a.slide.moving_cards();
+        let first = if moving { 0 } else { a.list_offset };
+        for index in first..total {
+            let card = a.slide.card(index, layout.place(index, a.rail.pos));
+            let [bx, by, bw, bh] = card.cell;
+            if by >= bottom || by + bh <= TOP {
+                if moving || by < bottom {
+                    continue;
+                }
                 break;
             }
-            let (bx, bw) = layout.card(col);
-            let bw = if layout.compact { bw - 5 } else { bw };
-            let x = if layout.compact {
-                middle - 26
-            } else {
-                bx + pad
-            };
+            let (x, y, tile) = (card.x, card.y, card.tile);
             let mapped = index.checked_sub(1).map(|i| a.order.index(i));
             let playlist = mapped.and_then(|i| a.web.lists.items.get(i));
             let pinned = playlist.is_some_and(|p| a.order.pinned(&p.uri));
@@ -263,40 +346,43 @@ impl Canvas {
             let act = Go(view);
             let selected = a.view == view && !a.jam_open && !a.prefs;
             let hot = self.hover == Some(act);
-            if hot || selected && !grid {
-                self.fill(
-                    bx,
-                    y - pad,
-                    bw,
-                    layout.step,
-                    6,
-                    if hot { HOVER } else { 0x202020 },
-                );
+            if hot {
+                self.fill(bx, by, bw, bh, 6, HOVER);
+            } else if selected && !grid {
+                // En grille, le repère s'efface avant l'arrivée de la deuxième colonne.
+                let opacity = if layout.list {
+                    255
+                } else {
+                    let near = (PAIR - width) as f32 / (PAIR - RAIL) as f32;
+                    fade(near, 0., 1.).min(255 - card.label.opacity)
+                };
+                let area = self.rect(bx, by, bw, bh);
+                self.faded(area, opacity, |c| c.fill(bx, by, bw, bh, 6, 0x202020));
             }
-            self.zone(bx, y - pad, bw, layout.step, act);
+            self.zone(bx, by, bw, bh, act);
             if let Some(item) = playlist {
                 if crate::blends::is(&item.uri) {
-                    self.blend_cover(a, x, y, layout.tile, &item.cover);
+                    self.blend_cover(a, x, y, tile, &item.cover);
                 } else {
-                    self.cover(a, x, y, layout.tile, &item.cover, 1 + (index - 1) % 6);
+                    self.cover(a, x, y, tile, &item.cover, 1 + (index - 1) % 6);
                 }
             } else {
-                self.heart(a, x, y, layout.tile);
+                self.heart(a, x, y, tile);
             }
             if let Some(after) = a.order.indicator(playlist.map_or("", |p| p.uri.as_str())) {
                 if grid {
                     self.fill(
                         bx + if after { bw - 3 } else { 0 },
-                        y - pad + 5,
+                        by + 5,
                         3,
-                        layout.step - 10,
+                        bh - 10,
                         1,
                         ACCENT,
                     );
                 } else {
                     self.fill(
                         bx + 4,
-                        y - pad + if after { layout.step - 3 } else { 0 },
+                        by + if after { bh - 3 } else { 0 },
                         bw - 8,
                         3,
                         1,
@@ -304,18 +390,16 @@ impl Canvas {
                     );
                 }
             }
-            if layout.compact {
-                if pinned {
-                    self.fill(x + 30, y + 30, 20, 20, 10, 0x181818);
-                    self.glyph(x + 40, y + 40, g::PINNED, 12, ACCENT);
-                }
+            if pinned && card.label.opacity < 255 {
+                let area = self.rect(x + 28, y + 28, 24, 24);
+                self.faded(area, 255 - card.label.opacity, |c| {
+                    c.fill(x + 30, y + 30, 20, 20, 10, 0x181818);
+                    c.glyph(x + 40, y + 40, g::PINNED, 12, ACCENT);
+                });
+            }
+            if card.label.opacity == 0 && card.old.is_none() {
                 continue;
             }
-            let (tx, ty, tw) = if grid {
-                (x, y + layout.tile + 8, layout.tile)
-            } else {
-                (x + 60, y + 2, bw - 76)
-            };
             let title = playlist.map_or(tr("Titres likés"), |p| p.name.as_str());
             let description = match playlist {
                 Some(p) if crate::blends::is(&p.uri) => tr("Blend · Spotify").to_owned(),
@@ -326,24 +410,26 @@ impl Canvas {
                 None if a.web.likes.total > 0 => trf!("{n} titres", n = a.web.likes.total),
                 _ => tr("Playlist").to_owned(),
             };
-            self.text(tx, ty, tw, 22, title, 16, 600, TEXT, 0);
-            let inset = if index == 0 || pinned {
-                self.glyph(tx + 6, ty + 33, g::PINNED, 12, ACCENT);
-                16
-            } else {
-                0
-            };
-            self.text(
-                tx + inset,
-                ty + 22,
-                tw - inset,
-                22,
-                &description,
-                14,
-                400,
-                DIM,
-                0,
-            );
+            for label in [card.old, Some(card.label)].into_iter().flatten() {
+                let (tx, ty, tw) = if label.side {
+                    (x + 60, y + 2, label.width)
+                } else {
+                    (x, y + tile + 8, label.width.min(tile))
+                };
+                let opacity = label.opacity as u8;
+                self.text_faded([tx, ty, tw, 22], title, (16, 600), TEXT, opacity);
+                let inset = if index == 0 || pinned {
+                    let area = self.rect(tx - 2, ty + 24, 18, 18);
+                    self.faded(area, label.opacity, |c| {
+                        c.glyph(tx + 6, ty + 33, g::PINNED, 12, ACCENT)
+                    });
+                    16
+                } else {
+                    0
+                };
+                let line = [tx + inset, ty + 22, tw - inset, 22];
+                self.text_faded(line, &description, (14, 400), DIM, opacity);
+            }
         }
 
         if total == 1 && layout.compact {
@@ -358,7 +444,7 @@ impl Canvas {
                     break;
                 }
                 self.fill(
-                    middle - 24,
+                    MIDDLE - 24,
                     y,
                     48,
                     48,
@@ -369,7 +455,7 @@ impl Canvas {
                         0x242424
                     },
                 );
-                self.glyph(middle, y + 24, id, 21, DIM);
+                self.glyph(MIDDLE, y + 24, id, 21, DIM);
                 self.zone(X + 4, y - 8, width - 8, 64, act);
                 y += layout.step;
             }
@@ -403,6 +489,57 @@ impl Canvas {
                 }
             }
         }
+    }
+
+    fn icon_header(&mut self, a: &App) {
+        use Action::*;
+        let hot = self.hover == Some(Sidebar);
+        self.glyph(
+            MIDDLE,
+            99,
+            if hot { g::LEFT_PANEL } else { g::LIBRARY },
+            24,
+            if hot { TEXT } else { DIM },
+        );
+        self.zone(MIDDLE - 20, 79, 40, 40, Sidebar);
+        let hot = self.hover == Some(OpenBlend);
+        self.fill(
+            MIDDLE - 18,
+            127,
+            36,
+            36,
+            18,
+            if hot { HOVER } else { 0x202020 },
+        );
+        self.glyph(MIDDLE, 145, g::ADD, 16, if hot { TEXT } else { DIM });
+        self.zone(MIDDLE - 18, 127, 36, 36, OpenBlend);
+        let active = a.player.dj_active() && a.player.active && a.connect.selected.is_none();
+        self.fill(
+            MIDDLE - 18,
+            171,
+            36,
+            36,
+            18,
+            if active {
+                ACCENT
+            } else if self.hover == Some(Dj) {
+                LINE
+            } else {
+                HOVER
+            },
+        );
+        self.text(
+            MIDDLE - 18,
+            171,
+            36,
+            36,
+            tr("DJ"),
+            14,
+            700,
+            if active { CARD } else { TEXT },
+            DT_CENTER,
+        );
+        self.zone(MIDDLE - 18, 171, 36, 36, Dj);
     }
 
     fn library_header(&mut self, a: &App, edge: i32) {

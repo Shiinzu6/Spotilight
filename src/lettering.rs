@@ -18,10 +18,21 @@ struct Line {
     bitmap: Surface,
     natural: Option<i32>,
 }
+/// Texte demandé, réglages, puis texte abrégé et sa largeur.
+type Fitted = (String, (i32, i32, (i32, u32)), String, i32);
 thread_local! {static LINES:RefCell<VecDeque<Line>>=const{RefCell::new(VecDeque::new())};}
+thread_local! {static FITTED:RefCell<Option<Fitted>>=const{RefCell::new(None)};}
 const PIXELS: i32 = 1024 * 1024;
 pub fn clear() {
     LINES.with(|c| c.borrow_mut().clear());
+    FITTED.take();
+}
+fn oversampling(size: i32) -> i32 {
+    if size < 28 {
+        3
+    } else {
+        2
+    }
 }
 impl Key {
     fn rasterize(&self, value: &str) -> Option<(Surface, Option<i32>)> {
@@ -33,7 +44,7 @@ impl Key {
             align,
             color,
         } = *self;
-        let scale = if size < 28 { 3 } else { 2 };
+        let scale = oversampling(size);
         let sw = w * scale;
         let sh = h * scale;
         let mut bits = std::ptr::null();
@@ -165,6 +176,32 @@ pub fn measure(dc: HDC, value: &str, size: i32, weight: (i32, u32)) -> i32 {
         DeleteObject(f);
     }
     extent.cx
+}
+/// Abrège `value` à `max` pixels et donne sa largeur réelle. Le dernier résultat est gardé :
+/// le pied de page est redessiné à chaque image de l'onde. La mesure se fait à la taille du
+/// tracé suréchantillonné, car la police du système change d'espacement avec la taille.
+pub fn fit(dc: HDC, value: &str, max: i32, size: i32, weight: (i32, u32)) -> (String, i32) {
+    let key = (max, size, weight);
+    let scale = oversampling(size);
+    let real = |text: &str| (measure(dc, text, size * scale, weight) + scale - 1) / scale;
+    FITTED.with_borrow_mut(|last| {
+        if let Some((v, k, text, width)) = last {
+            if v == value && *k == key {
+                return (text.clone(), *width);
+            }
+        }
+        let mut text = value.to_owned();
+        let mut width = real(&text);
+        let mut kept: Vec<char> = value.chars().take(max.max(0) as usize).collect();
+        while width > max && !kept.is_empty() {
+            kept.pop();
+            text = kept.iter().collect::<String>().trim_end().to_owned();
+            text.push('…');
+            width = real(&text);
+        }
+        *last = Some((value.to_owned(), key, text.clone(), width));
+        (text, width)
+    })
 }
 /// Renvoie la largeur peinte en pixels physiques, pour placer le curseur de saisie.
 pub fn paint(

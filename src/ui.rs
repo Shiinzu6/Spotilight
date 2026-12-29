@@ -53,6 +53,8 @@ pub struct Canvas {
     pub hover: Option<Action>,
     pub hits: Vec<Hit>,
 }
+/// Largeur maximale de l'état, en bas à droite.
+const STATUS: i32 = 173;
 /// Mémoire en mégaoctets décimaux, l'unité affichée par le système.
 pub(crate) fn megabytes(bytes: usize) -> String {
     trf!("{n} Mo", n = (bytes + 500_000) / 1_000_000)
@@ -135,6 +137,40 @@ impl Canvas {
             crate::glass::ink(c),
             align,
         );
+    }
+    pub(crate) fn text_faded(
+        &self,
+        [x, y, w, h]: [i32; 4],
+        s: &str,
+        (size, weight): (i32, u32),
+        c: u32,
+        opacity: u8,
+    ) {
+        match opacity {
+            0 => {}
+            255 => self.text(x, y, w, h, s, size, weight, c, 0),
+            _ => crate::lettering::paint_faded(
+                self.dc,
+                self.rect(x, y, w, h),
+                s,
+                self.px(size),
+                (size, weight),
+                crate::glass::ink(c),
+                opacity,
+            ),
+        }
+    }
+    /// Dessine un groupe entier à une opacité donnée. À moitié effacé, il ne se clique plus.
+    pub(crate) fn faded(&mut self, area: RECT, opacity: i32, paint: impl FnOnce(&mut Self)) {
+        if opacity >= 255 {
+            paint(self);
+        } else if opacity > 0 {
+            let first = self.hits.len();
+            crate::render::faded(self.dc, area, opacity as u32, || paint(self));
+            if opacity < 128 {
+                self.hits.truncate(first);
+            }
+        }
     }
     pub(crate) fn label(&self, x: i32, y: i32, w: i32, h: i32, s: &str) {
         self.text(x, y, w, h, s, 14, 400, DIM, 0)
@@ -1771,30 +1807,27 @@ impl Canvas {
         } else {
             tr("Spotify Connect")
         };
-        self.glyph(
-            w - 210,
-            self.h - 19,
-            if a.connect.selected.is_some() {
-                g::SPEAKER
-            } else {
-                g::PC
-            },
-            15,
-            ink,
-        );
-        self.text(
-            w - 198,
-            self.h - 31,
-            173,
-            24,
-            status,
-            12,
-            700,
-            ink,
-            DT_RIGHT,
-        );
-        if a.ready() {
-            self.zone(w - 230, self.h - 31, 216, 24, Activate);
+        let icon = if a.connect.selected.is_some() {
+            g::SPEAKER
+        } else {
+            g::PC
+        };
+        self.status(status, icon, ink, a.ready());
+    }
+    /// État en bas à droite. L'icône et la zone cliquable suivent la largeur réelle du texte.
+    pub(crate) fn status(&mut self, value: &str, icon: usize, ink: u32, clickable: bool) {
+        let end = self.w - 25;
+        let y = self.h - 31;
+        // Deux pixels de marge pour les arrondis du tracé.
+        let (text, pixels) =
+            crate::lettering::fit(self.dc, value, self.px(STATUS - 2), self.px(12), (12, 700));
+        let left = end - (pixels as f32 / self.scale).ceil() as i32;
+        // L'enceinte est plus étroite que l'écran : même blanc avant le texte.
+        let center = left - if icon == g::SPEAKER { 12 } else { 14 };
+        self.glyph(center, y + 12, icon, 15, ink);
+        self.text(end - STATUS, y, STATUS, 24, &text, 12, 700, ink, DT_RIGHT);
+        if clickable {
+            self.zone(left - 30, y, end + 41 - left, 24, Activate);
         }
     }
     pub fn draw(&mut self, a: &App) {
@@ -1940,10 +1973,13 @@ impl Canvas {
             SetBkMode(self.dc, TRANSPARENT as i32);
         }
         use crate::layout::{scroll_thumb, Handle, Panes};
-        crate::render::RESIZING.set(matches!(
-            a.drag.map(|d| d.handle),
-            Some(Handle::Left | Handle::Right)
-        ));
+        crate::render::RESIZING.set(
+            a.slide.active()
+                || matches!(
+                    a.drag.map(|d| d.handle),
+                    Some(Handle::Left | Handle::Right)
+                ),
+        );
         if !a.ready() {
             self.welcome(a);
             // Aussi à l'accueil : une mise à jour peut débloquer la connexion.

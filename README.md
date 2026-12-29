@@ -9,7 +9,8 @@
 
 - **DJ**: start Spotify's DJ in one click, right in the player.
 - **Blends**: your Blends with their songs, and who added what. Found automatically from the Spotify desktop app, or added with a link.
-- **Mini player**: stays on top of your windows, at the size you want.
+- **Mini player**: stays on top of your windows, from a tiny strip to a big cover.
+- **Playlists**: add a liked song to several playlists at once, or create one, without leaving the player.
 - **Synced lyrics**, up to full screen.
 - **Live Silk**: a ribbon that moves with your music.
 - **Light**: no web browser inside, about 180 MB of memory while playing.
@@ -20,7 +21,7 @@ Also: search, queue, history, Spotify Connect, English and French.
 
 <p align="center"><a href="https://github.com/Shiinzu6/Spotilight/raw/media/mini-en.mp4"><img src="https://raw.githubusercontent.com/Shiinzu6/Spotilight/media/mini-en.webp" alt="The mini player going from large to a thin banner, then moving over another window" width="100%"></a></p>
 
-Big cover, slim banner or tiny: drag a corner and it adapts.
+Big cover, slim banner or tiny: drag an edge and it adapts. The wider it gets, the more buttons it shows.
 
 ## Make it yours
 
@@ -52,7 +53,7 @@ The warnings appear because the app has no paid signature.
 
 ### First launch (about 5 minutes)
 
-1. Click **Install Soloist**, [Spotify's playback engine](https://developer.spotify.com/personal/documentation/soloist), and paste your key in the window that opens.
+1. Click **Install Soloist**, [Spotify's playback engine](https://developer.spotify.com/personal/documentation/soloist), get your key, then paste it in Spotilight.
 2. In Spotify, play a song and choose **Spotilight** in the device list.
 3. For your likes and playlists, create an app in the [Spotify dashboard](https://developer.spotify.com/dashboard) with the redirect URI `http://127.0.0.1:8898/callback`, then paste its **Client ID** in Spotilight.
 

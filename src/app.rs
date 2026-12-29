@@ -28,6 +28,7 @@ pub enum Action {
     TrackMenuBack,
     TrackPage(bool),
     AddTrackTo(usize),
+    Pick(crate::playlist_picker::Pick),
     SleepMinutes(u8),
     Like(usize),
     PlayRecent(usize),
@@ -111,6 +112,8 @@ pub enum Action {
     OpenDesktop,
     KeyPage,
     Setup,
+    PasteKey,
+    SaveKey,
     Start,
     Download,
     Settings,
@@ -166,12 +169,14 @@ pub struct App {
     pub import: Option<crate::blend_input::Dialog>,
     pub profile_menu: bool,
     pub track_menu: Option<crate::track_menu::Menu>,
+    pub picker: Option<crate::playlist_picker::Picker>,
     pub sleep_until: Option<Instant>,
     pub audio: crate::audio::Audio,
     pub options: crate::preferences::Options,
     pub updater: crate::update::Updater,
     pub select_all: bool,
     pub expanded: bool,
+    pub slide: crate::slide::Slide,
     pub left_width: i32,
     pub right_width: i32,
     pub list_mode: bool,
@@ -261,6 +266,7 @@ impl App {
             import: None,
             profile_menu: false,
             track_menu: None,
+            picker: None,
             sleep_until: None,
             audio: crate::audio::Audio::load(),
             options: Default::default(),
@@ -268,6 +274,7 @@ impl App {
             select_all: false,
             forward: vec![],
             expanded: true,
+            slide: Default::default(),
             left_width: 420,
             right_width: 420,
             list_mode: false,
@@ -330,7 +337,7 @@ impl App {
             a.restore_layout();
         }
         if autostart && a.configured && a.installed {
-            a.start(false);
+            a.start();
             a.navigate(
                 if a.guide.deferred && !a.web.connected && !a.web.local_likes() {
                     View::Queue
@@ -348,20 +355,29 @@ impl App {
         self.notice = msg.to_owned();
         self.until = Some(Instant::now() + Duration::from_secs(6));
     }
-    pub fn start(&mut self, setup: bool) {
-        if self.guide.installing.is_some() {
-            return;
-        }
-        self.guide.engine_error = None;
+    /// Arrête Soloist et oublie la lecture en cours.
+    pub(crate) fn stop_engine(&mut self) {
         self.local_queue = None;
         self.engine = None;
         self.player = Player::default();
         self.mix = Default::default();
+    }
+    pub(crate) fn remember_key(&mut self) {
+        self.configured = true;
+        let _ = fs::write(marker(), b"1");
+    }
+    pub fn start(&mut self) {
+        if self.guide.installing.is_some() || self.guide.key.saving.is_some() {
+            return;
+        }
+        self.guide.engine_error = None;
+        self.guide.key = Default::default();
+        self.stop_engine();
         self.prefs = false;
         self.demo = false;
         self.notice.clear();
         self.installed = engine::binary().is_file();
-        match Engine::spawn(setup) {
+        match Engine::spawn() {
             Ok(e) => self.engine = Some(e),
             Err(_) => {
                 self.guide.engine_error =
@@ -408,27 +424,13 @@ impl App {
             self.tell(tr("Minuteur de veille terminé."));
             dirty = true;
         }
-        if let Some(result) = self.web.poll_add() {
-            match result {
-                Ok(uri) => {
-                    if let Some(i) = self.web.lists.items.iter().position(|v| v.uri == uri) {
-                        if self.web.selected == Some(i) {
-                            if self.view == View::Playlist(i) && self.web.pending.is_none() {
-                                self.web.load(self.view, true);
-                            } else if self.view != View::Playlist(i) {
-                                self.web.selected = None;
-                            }
-                        }
-                    }
-                    self.tell(tr("Titre ajouté à la playlist."));
-                }
-                Err(msg) => self.tell(&msg),
-            }
-            dirty = true;
-        }
+        dirty |= self.picker_tick();
         dirty |= self.view == View::Preferences && crate::account::api_stats_changed();
         let caret = !self.select_all
-            && (self.online.focus || self.searching || self.import.is_some())
+            && (self.online.focus
+                || self.searching
+                || self.import.is_some()
+                || self.picker.is_some())
             && self.caret_start.elapsed().as_millis() % 1060 < 530;
         dirty |= self.caret_visible != caret;
         self.caret_visible = caret;
@@ -565,24 +567,16 @@ impl App {
             }
         }
         dirty |= self.poll_installation();
+        dirty |= self.poll_key();
         let mut events = vec![];
         if let Some(engine) = &mut self.engine {
-            let prev = engine.connected;
+            let prev = (engine.connected, engine.advice);
             let update = engine.update(&mut events);
-            dirty |= prev != engine.connected;
+            dirty |= prev != (engine.connected, engine.advice);
             match update {
                 Update::Wait => {}
-                Update::Configured => {
-                    self.configured = true;
-                    let _ = fs::write(marker(), b"1");
-                    self.start(false);
-                    return true;
-                }
                 Update::Failed(msg) => {
-                    self.local_queue = None;
-                    self.engine = None;
-                    self.player = Player::default();
-                    self.mix = Default::default();
+                    self.stop_engine();
                     self.guide.engine_error = Some(msg);
                     return true;
                 }
@@ -660,8 +654,7 @@ impl App {
                 }
             }
             if ev["type"] == "auth_state" && !self.configured {
-                self.configured = true;
-                let _ = fs::write(marker(), b"1");
+                self.remember_key();
             }
             if ev["type"] == "error" {
                 self.tell(tr(
@@ -1667,8 +1660,10 @@ impl App {
             }
             KeyPage | Download => {} // Traités par la fenêtre.
             Setup | Start if self.demo => self.tell(tr("Quitte l’aperçu pour configurer Soloist.")),
-            Setup => self.start(true),
-            Start => self.start(false),
+            Setup => self.open_key_entry(),
+            PasteKey => self.paste_key(clipboard.as_deref()),
+            SaveKey => self.save_key(),
+            Start => self.start(),
             Settings if self.ready() && self.view != View::Preferences => {
                 self.go(View::Preferences)
             }
@@ -1687,6 +1682,9 @@ impl App {
                 }
                 if self.prefs {
                     self.prefs = false;
+                    if self.guide.key.saving.is_none() {
+                        self.guide.key = Default::default();
+                    }
                     return;
                 }
                 self.prefs = false;
@@ -1863,7 +1861,7 @@ impl App {
                 }
             }
             TrackDots(_) | TrackChoice(_) | DismissTrackMenu | TrackMenuBack | TrackPage(_)
-            | SleepMinutes(_) | AddTrackTo(_) => {}
+            | SleepMinutes(_) | AddTrackTo(_) | Pick(_) => {}
             Remove(i) => {
                 if self.favorites && i < self.pins.len() {
                     self.pins.remove(i);

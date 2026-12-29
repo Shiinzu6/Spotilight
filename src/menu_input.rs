@@ -2,7 +2,7 @@ use crate::langue::tr;
 use crate::platform::sys::Foundation::HWND;
 use crate::{
     app::{Action, App},
-    catalog::View,
+    catalog::{Edit, View},
     player::Item,
     tips,
     track_menu::{Choice, Menu, Source, PAGE},
@@ -10,7 +10,7 @@ use crate::{
 };
 use std::time::{Duration, Instant};
 impl App {
-    fn menu_track(&self, action: Action) -> Option<Item> {
+    pub(crate) fn menu_track(&self, action: Action) -> Option<Item> {
         use Action::*;
         let source = match action {
             TrackDots(src) => src,
@@ -130,7 +130,11 @@ impl Window {
             }
             AddTrackTo(i) if m.sub == Some(Choice::Playlist) && !self.app.demo => {
                 if let Some((uri, _)) = m.targets.get(i) {
-                    if let Err(e) = self.app.web.add_track(uri.clone(), m.item.uri) {
+                    if let Err(e) = self
+                        .app
+                        .web
+                        .edit_lists(m.item, vec![Edit::Add(uri.clone())])
+                    {
                         self.app.tell(&e);
                     }
                 }

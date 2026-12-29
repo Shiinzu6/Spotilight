@@ -11,12 +11,17 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
+#[path = "list_edits.rs"]
+mod edits;
+pub(crate) use edits::{Done, Edit, Outcome};
+
 #[derive(Default)]
 pub(super) struct Views {
     pages: VecDeque<(String, usize, Collection)>,
     versions: HashMap<String, (String, Instant)>,
     recent: VecDeque<(Instant, Answer)>,
     searches: VecDeque<(String, u64, Collection)>,
+    contents: VecDeque<edits::Contents>,
 }
 
 fn now_seconds() -> u64 {

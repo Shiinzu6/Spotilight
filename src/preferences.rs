@@ -314,7 +314,7 @@ impl App {
                     return;
                 }
                 self.options.changed = false;
-                self.start(false);
+                self.start();
                 return;
             }
             Quality => {

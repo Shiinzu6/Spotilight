@@ -29,6 +29,7 @@ mod engine;
 mod explore;
 mod features;
 mod fonts;
+mod formats;
 mod glass;
 mod icons;
 mod jam;
@@ -47,6 +48,8 @@ mod remote;
 mod render;
 mod results;
 mod sidebar;
+mod soloist_key;
+mod slide;
 mod suggestions;
 mod tips;
 mod track_actions;
@@ -58,6 +61,7 @@ mod film;
 mod pip;
 mod platform;
 mod player;
+mod playlist_picker;
 mod queue_drag;
 mod queue_edit;
 mod ripple;
@@ -65,6 +69,7 @@ mod ripple;
 mod screens;
 mod ui;
 mod update;
+mod volume;
 use crate::platform::{
     app::{clipboard, copy_text, fallback, open_url, precise_wheel, wheel_step},
     sys::{
@@ -124,6 +129,7 @@ impl Window {
         if self.app.options.glass
             && !self.pip.active()
             && (tips::animating()
+                || self.app.slide.active()
                 || self.app.page.pos != self.app.page.target
                 || (self.app.panel && self.app.now_scroll.pos != self.app.now_scroll.target))
         {
@@ -149,6 +155,8 @@ impl Window {
             && self.app.lyrics.preview.lyric_step(ms);
         let other = self.app.cover_color.advance(ms)
             | self.app.advance_filter()
+            | self.app.slide.active()
+            | self.pip.moving()
             | preview
             | self.app.rail.advance(ms);
         let tip = tips::advance();
@@ -238,6 +246,7 @@ impl Window {
                     | Action::PasteBlend
                     | Action::Join
                     | Action::SignIn
+                    | Action::PasteKey
                     | Action::PasteLyrics
             ) {
                 clipboard(hwnd)
@@ -249,28 +258,30 @@ impl Window {
             } else {
                 a
             };
+            let (w, h, _) = self.dimensions(hwnd);
+            let panes = Panes::at(&self.app, w, h);
             if action == Action::Sidebar {
-                let (w, h, _) = self.dimensions(hwnd);
-                let panes = Panes::at(&self.app, w, h);
                 if panes.left == layout::MINI && self.app.expanded && panes.right > 0 {
                     self.app.panel = false;
                     self.app.expanded = false;
                 }
             }
             if action == Action::ExpandLibrary {
-                let (w, h, _) = self.dimensions(hwnd);
-                let p = Panes::at(&self.app, w, h);
-                let target = if p.left >= layout::INSET + layout::MAX {
+                let target = if panes.left >= layout::INSET + layout::MAX {
                     320
                 } else {
                     layout::MAX
                 };
                 self.app.resize(Handle::Left, layout::INSET + target, w, h);
+                self.app.slide.glide(panes.left - layout::INSET);
                 self.app.save_layout();
                 self.repaint(hwnd);
                 return;
             }
             self.app.act(action, pct, s);
+            if action == Action::Sidebar {
+                self.app.slide.glide(panes.left - layout::INSET);
+            }
             if self.app.advance_filter() {
                 self.animate(hwnd);
             }
@@ -303,6 +314,9 @@ impl Window {
         self.app.maximized = IsZoomed(hwnd) != 0;
         if !self.pip.active() && region != Redraw::Wave {
             self.app.fit(w, h);
+            if self.app.slide.active() {
+                self.animate(hwnd);
+            }
             // A stationary pointer must not pin a tooltip to a moving lyric.
             if self.app.pane == panels::Pane::Lyrics
                 && self.app.now_scroll.pos != self.app.now_scroll.target
@@ -369,6 +383,7 @@ impl Window {
             && !self.app.online.focus
             && !self.app.profile_menu
             && self.app.track_menu.is_none()
+            && self.app.picker.is_none()
             && self.app.import.is_none()
             && self.app.notice.is_empty()
             && (now_only || self.hover.is_none())
@@ -433,7 +448,8 @@ impl Window {
             platform::glass::set_look(self.app.options.blur, self.app.options.tint);
             let r = canvas.wave_rect();
             let mini = self.pip.active();
-            platform::glass::set_band(r.top, if mini { r.top } else { r.bottom });
+            let top = r.top.max(0);
+            platform::glass::set_band(top, if mini { top } else { r.bottom });
         }
         if tip_rect.is_some() && saved != 0 {
             tips::repaint(&canvas);
@@ -450,7 +466,10 @@ impl Window {
         } else {
             canvas.hits.clear();
             if self.pip.active() {
-                canvas.mini_player(&self.app);
+                let plan = self.pip.plan(w, h, &self.app);
+                render::RESIZING.set(self.pip.moving());
+                canvas.mini_plan(&self.app, &plan);
+                render::RESIZING.set(false);
             } else {
                 // Les rafraîchissements complets peuvent retarder WM_TIMER pendant un glisser.
                 if !live_frame && self.app.options.waves == ripple::LIVE && self.app.ready() {
@@ -459,9 +478,13 @@ impl Window {
                 canvas.draw(&self.app);
                 canvas.suggestions(&self.app);
                 canvas.track_menu(&self.app);
+                canvas.playlist_picker(&self.app);
                 canvas.import_box(&self.app);
             }
             tips::paint(&mut canvas, &self.app);
+        }
+        if self.pip.moving() {
+            self.animate(hwnd);
         }
         if saved != 0 {
             RestoreDC(mem, saved);
@@ -514,7 +537,8 @@ impl Window {
         let mut r = RECT::default();
         GetClientRect(hwnd, &mut r);
         let (desired, mw, mh) = if self.pip.active() {
-            (self.scale, 304., 202.)
+            let (w, h) = formats::MIN;
+            (self.scale, w as f32, h as f32)
         } else {
             (self.scale * self.app.options.zoom as f32 / 100., 850., 570.)
         };
@@ -558,6 +582,9 @@ impl Window {
             Handle::Left | Handle::Right => {
                 if moved {
                     self.app.resize(d.handle, x - d.delta, w, h);
+                    if d.handle == Handle::Left {
+                        self.app.slide.hold(x - d.delta - layout::INSET);
+                    }
                 }
             }
             Handle::Page | Handle::Rail | Handle::Now => {
@@ -573,6 +600,7 @@ impl Window {
     }
     fn finish_drag(&mut self) {
         if let Some(drag) = self.app.drag.take() {
+            self.app.slide.release();
             if matches!(drag.handle, Handle::Left | Handle::Right) {
                 self.app.save_layout()
             }
@@ -685,7 +713,9 @@ impl Window {
                 if self.pending.is_none() && self.scene.as_mut().is_some_and(|s| s.rest()) {
                     self.frame = None;
                 }
-                let changed = self.app.tick() | tips::tick(self.hover);
+                self.volume_tick(hwnd);
+                let hover = self.hover.filter(|_| !self.pip.volume.open());
+                let changed = self.app.tick() | tips::tick(hover);
                 let visible = IsIconic(hwnd) == 0 && !self.pip.active();
                 if let Some(start) = ripple::toggle(&self.app, visible) {
                     if start {
@@ -728,6 +758,13 @@ impl Window {
             }
             WM_RBUTTONUP if self.queue_drag.is_some() => return Some(0),
             WM_RBUTTONUP | WM_MOUSEWHEEL if self.app.import.is_some() => return Some(0),
+            WM_RBUTTONUP | WM_MOUSEWHEEL | WM_MOUSEMOVE | WM_LBUTTONDOWN | WM_LBUTTONUP
+            | WM_CHAR | WM_KEYDOWN
+                if self.app.picker.is_some() =>
+            {
+                self.picker_message(hwnd, msg, wp, lp);
+                return Some(0);
+            }
             WM_RBUTTONUP
                 if !self.pip.active() && self.app.drag.is_none() && self.slider.is_none() =>
             {
@@ -1101,6 +1138,14 @@ impl Window {
                     if let Some(hit) = hit {
                         if matches!(hit.action, Action::TrackDots(_)) {
                             self.open_track_menu(hwnd, hit.action, x, y);
+                        } else if let Some(item) = self
+                            .app
+                            .liked_track(hit.action)
+                            .filter(|_| !self.pip.active())
+                        {
+                            self.app.open_picker(item, x, y);
+                            self.hover = None;
+                            self.repaint(hwnd);
                         } else {
                             self.action(hwnd, hit.action, hit.pct(px));
                         }
@@ -1114,6 +1159,13 @@ impl Window {
                         self.repaint(hwnd);
                     }
                 }
+            }
+            WM_MOUSEWHEEL
+                if self.pip.active()
+                    && matches!(self.hover, Some(Action::Mute | Action::Volume)) =>
+            {
+                self.volume_wheel(hwnd, (wp >> 16) as i16 as i32);
+                return Some(0);
             }
             WM_MOUSEWHEEL if self.pip.active() || self.app.track_menu.is_some() => return Some(0),
             WM_MOUSEWHEEL => {
@@ -1370,6 +1422,10 @@ impl Window {
                     VK_J if ctrl && self.app.ready() => (Jam, 0),
                     VK_V if ctrl && self.app.jam_open => (Join, 0),
 
+                    VK_V if ctrl && self.app.key_entry() => (PasteKey, 0),
+                    VK_RETURN if self.app.key_entry() && self.app.guide.key.key.is_some() => {
+                        (SaveKey, 0)
+                    }
                     VK_ESCAPE if self.app.searching || !self.app.query.is_empty() => (Clear, 0),
                     VK_ESCAPE if self.app.prefs || self.app.demo => (Back, 0),
                     _ if !self.app.ready() || self.app.prefs => return None,

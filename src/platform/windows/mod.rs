@@ -8,6 +8,7 @@ pub mod http;
 pub mod icon;
 pub mod jam;
 pub mod langue;
+pub mod popup;
 pub mod process;
 pub mod secret;
 pub mod update;

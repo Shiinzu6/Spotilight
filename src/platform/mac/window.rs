@@ -360,6 +360,41 @@ pub unsafe fn fallback(_: HWND) {}
 pub fn precise_wheel() -> bool {
     HOST.with(|h| h.precise.get())
 }
+pub(super) fn wheel_delta(e: &NSEvent) -> i16 {
+    let precise = e.hasPreciseScrollingDeltas();
+    // 100 % correspond à un point par pixel logique.
+    let unit = if precise {
+        HOST.with(Host::backing) / scale().unwrap_or(2.) as f64
+    } else {
+        48.
+    };
+    HOST.with(|h| {
+        h.precise.set(precise);
+        if e.phase() == NSEventPhase::Began {
+            h.rest.set(0.);
+            h.notch.set(0);
+        }
+        let sum = h.rest.get() + e.scrollingDeltaY() * unit;
+        h.rest.set(sum.fract());
+        sum.trunc().clamp(-16000., 16000.) as i16
+    })
+}
+/// Un geste dans le panneau du volume.
+pub(super) fn popup_event(event: super::popup::Event, y: i32) {
+    let hwnd = HOST.with(Host::hwnd);
+    WINDOW.with(|w| {
+        if let Ok(mut w) = w.try_borrow_mut() {
+            if let Some(w) = w.as_mut() {
+                unsafe { w.volume_event(hwnd, event, y) };
+            }
+        }
+    });
+}
+/// Un cadre en pixels d'écran, en points, avec l'échelle.
+pub(super) fn screen_rect(r: RECT) -> (NSRect, f64) {
+    let k = HOST.with(Host::backing);
+    (to_points(r, k), k)
+}
 /// Regroupe les petits mouvements du trackpad pour avancer d'une ligne à la fois.
 pub fn wheel_step(dy: i32) -> bool {
     HOST.with(|h| {
@@ -722,25 +757,8 @@ define_class!(
         }
         #[unsafe(method(scrollWheel:))]
         fn wheel(&self, e: &NSEvent) {
-            let precise = e.hasPreciseScrollingDeltas();
-            // 100 % correspond à un point par pixel logique.
-            let unit = if precise {
-                HOST.with(Host::backing) / scale().unwrap_or(2.) as f64
-            } else {
-                48.
-            };
-            let dy = HOST.with(|h| {
-                h.precise.set(precise);
-                if e.phase() == NSEventPhase::Began {
-                    h.rest.set(0.);
-                    h.notch.set(0);
-                }
-                let sum = h.rest.get() + e.scrollingDeltaY() * unit;
-                h.rest.set(sum.fract());
-                sum.trunc() as i32
-            });
+            let dy = wheel_delta(e);
             if dy != 0 {
-                let dy = dy.clamp(-16000, 16000) as i16;
                 send(WM_MOUSEWHEEL, (dy as u16 as usize) << 16, self.point(e));
             }
         }

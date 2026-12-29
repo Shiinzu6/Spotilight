@@ -112,6 +112,38 @@ impl Drop for Surface {
     }
 }
 
+/// Fondu entre ce qui est déjà dessiné dans `b` et ce que `paint` y ajoute.
+pub(crate) fn faded(dc: HDC, b: RECT, opacity: u32, paint: impl FnOnce()) {
+    let (w, h) = (b.right - b.left, b.bottom - b.top);
+    let copy = || {
+        Surface::new(w, h, |p| p.fill(0)).filter(|s| unsafe {
+            BitBlt(s.dc, 0, 0, w, h, dc, b.left, b.top, SRCCOPY) != 0 && GdiFlush() != 0
+        })
+    };
+    let before = copy();
+    paint();
+    let (Some(before), Some(after)) = (before, copy()) else {
+        return;
+    };
+    unsafe {
+        let n = (w * h) as usize;
+        let old = std::slice::from_raw_parts(before.bits, n);
+        for (new, &old) in std::slice::from_raw_parts_mut(after.bits, n)
+            .iter_mut()
+            .zip(old)
+        {
+            if *new != old {
+                let channel = |shift: u32| {
+                    let (a, b) = ((old >> shift) & 255, (*new >> shift) & 255);
+                    ((a * (255 - opacity) + b * opacity + 127) / 255) << shift
+                };
+                *new = channel(24) | channel(16) | channel(8) | channel(0);
+            }
+        }
+        BitBlt(dc, b.left, b.top, w, h, after.dc, 0, 0, SRCCOPY);
+    }
+}
+
 fn rect(x: i32, y: i32, w: i32, h: i32) -> RECT {
     RECT {
         left: x,

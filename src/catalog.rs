@@ -28,6 +28,9 @@ pub const MISSING: usize = usize::MAX;
 pub const UNAVAILABLE: usize = usize::MAX - 1;
 #[path = "views.rs"]
 mod views;
+pub(crate) use views::{Done, Edit, Outcome};
+/// Réponse aux modifications demandées pour un titre.
+pub(crate) type Edited = (Item, Vec<Outcome>);
 #[derive(Default, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Collection {
     pub items: Vec<Item>,
@@ -199,6 +202,14 @@ pub(crate) fn image(v: &Value) -> String {
         .map(|i| field(&i["url"]))
         .unwrap_or_default()
 }
+/// Écrit en français dans le cache, traduit par `langue::contenu`.
+pub(crate) fn song_count(n: u64) -> String {
+    if n == 1 {
+        "1 titre".to_owned()
+    } else {
+        format!("{n} titres")
+    }
+}
 pub(crate) fn parse(row: &Value, lists: bool) -> Option<Item> {
     let t = if lists {
         row
@@ -218,16 +229,7 @@ pub(crate) fn parse(row: &Value, lists: bool) -> Option<Item> {
             artist: field(&t["owner"]["display_name"]),
             artist_uri: field(&t["owner"]["uri"]),
             cover: image(&t["images"]),
-            // Écrit en français dans le cache, traduit par `langue::contenu`.
-            album: total
-                .map(|n| {
-                    if n == 1 {
-                        "1 titre".to_owned()
-                    } else {
-                        format!("{n} titres")
-                    }
-                })
-                .unwrap_or_default(),
+            album: total.map(song_count).unwrap_or_default(),
             ..Default::default()
         });
     }
@@ -323,7 +325,8 @@ fn read_scope(job: &crate::remote::Job) -> Option<Read> {
 
 enum Request {
     DesktopLikes(String, bool),
-    AddToList(String, String, Sender<Result<String>>),
+    EditLists(Item, Vec<Edit>, Sender<Edited>),
+    Holding(String, Vec<String>, Sender<Vec<String>>),
     Validate(View, String),
     BlendInfo(String, Sender<Option<Item>>),
     Avatar(Sender<Result<(String, String)>>),
@@ -382,7 +385,8 @@ fn priority(req: &Request) -> u8 {
     use crate::{connect::Task, remote::Job};
     match req {
         Request::Remote(Job::Like(..), ..)
-        | Request::AddToList(..)
+        | Request::EditLists(..)
+        | Request::Holding(..)
         | Request::Connect(Task::Transfer(_) | Task::Control(..), _) => 0,
         Request::Avatar(_)
         | Request::BlendInfo(..)
@@ -442,13 +446,17 @@ fn worker(rx: Receiver<Request>, tx: Sender<Reply>) {
                 }));
                 continue;
             }
-            Request::AddToList(list, uri, out) => {
-                let id = list.strip_prefix("spotify:playlist:").unwrap_or("");
-                let result = session.add_to_list(id, &uri);
-                if result.is_ok() {
-                    cache.invalidate(id);
-                }
-                let _ = out.send(result.map(|_| list));
+            Request::EditLists(track, edits, out) => {
+                let mut api = |method, path: &str, body: &str| session.lists(method, path, body);
+                let done = edits
+                    .into_iter()
+                    .map(|edit| cache.edit(&track.uri, edit, &mut api))
+                    .collect();
+                let _ = out.send((track, done));
+                continue;
+            }
+            Request::Holding(track, lists, out) => {
+                let _ = out.send(cache.holding(&track, lists));
                 continue;
             }
             Request::Connect(task, out) => {
@@ -611,7 +619,7 @@ const LIKES_RETURN_INTERVAL: Duration = Duration::from_secs(5 * 60);
 
 pub struct Catalog {
     pub blends: crate::blends::Shelf,
-    adding: Option<Receiver<Result<String>>>,
+    editing: Option<Receiver<Edited>>,
     sync_due: Option<Instant>,
     return_due: Option<Instant>,
     entering_likes: bool,
@@ -669,7 +677,7 @@ impl Catalog {
         lists.total = lists.total.max(lists.items.len());
         Self {
             blends,
-            adding: None,
+            editing: None,
             sync_due: None,
             return_due: None,
             entering_likes: false,
@@ -712,27 +720,33 @@ impl Catalog {
             rx,
         }
     }
-    pub fn add_track(&mut self, list: String, uri: String) -> Result<()> {
+    pub(crate) fn edit_lists(&mut self, track: Item, edits: Vec<Edit>) -> Result<()> {
         if !self.connected || self.pending == Some(View::Login) {
             return Err(tr("Connecte ta bibliothèque Spotify.").into());
         }
-        if self.adding.is_some() {
+        if self.editing.is_some() {
             return Err(tr("Un ajout est déjà en cours.").into());
         }
         let (tx, rx) = channel();
         self.tx
-            .send(Request::AddToList(list, uri, tx))
+            .send(Request::EditLists(track, edits, tx))
             .map_err(|_| tr("Service indisponible."))?;
-        self.adding = Some(rx);
+        self.editing = Some(rx);
         Ok(())
     }
-    pub fn poll_add(&mut self) -> Option<Result<String>> {
-        let r = match self.adding.as_ref()?.try_recv() {
-            Ok(r) => r,
+    /// Playlists déjà connues pour contenir le titre, d'après les copies locales.
+    pub(crate) fn holding(&self, track: String, lists: Vec<String>) -> Receiver<Vec<String>> {
+        let (tx, rx) = channel();
+        let _ = self.tx.send(Request::Holding(track, lists, tx));
+        rx
+    }
+    pub(crate) fn poll_edits(&mut self) -> Option<Result<Edited>> {
+        let r = match self.editing.as_ref()?.try_recv() {
+            Ok(r) => Ok(r),
             Err(std::sync::mpsc::TryRecvError::Empty) => return None,
             Err(_) => Err(tr("Ajout interrompu.").into()),
         };
-        self.adding = None;
+        self.editing = None;
         Some(r)
     }
     pub fn local_likes(&self) -> bool {
@@ -975,13 +989,16 @@ impl Catalog {
         }
     }
     pub fn playlist_target(&self, v: &Item) -> bool {
+        // Si /me n'a pas encore répondu, le profil Spotify local suffit.
+        let known = self.avatar.owner.strip_prefix("spotify:user:");
+        let owner = known.or(self.saved_desktop.as_deref()).unwrap_or("");
         v.uri.starts_with("spotify:playlist:")
             && !crate::blends::is(&v.uri)
             && v.artist_uri != "spotify:user:spotify"
             && !v.artist.eq_ignore_ascii_case("Spotify")
-            && (self.avatar.owner.is_empty()
+            && (owner.is_empty()
                 || v.artist_uri.is_empty()
-                || self.avatar.owner == v.artist_uri
+                || v.artist_uri.strip_prefix("spotify:user:") == Some(owner)
                 || self.lists.collaborative.contains(&v.uri))
     }
     fn remember_profile(&mut self) {

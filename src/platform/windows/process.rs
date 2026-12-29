@@ -1,8 +1,8 @@
 //! Dossiers, processus Soloist et mémoire sous Windows.
 use std::{
-    env, io,
+    env,
     os::windows::{io::AsRawHandle, process::CommandExt},
-    path::{Path, PathBuf},
+    path::PathBuf,
     process::{Child, Command},
 };
 use windows_sys::Win32::{
@@ -11,8 +11,8 @@ use windows_sys::Win32::{
         Diagnostics::ToolHelp::*,
         ProcessStatus::{K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS},
         Threading::{
-            GetCurrentProcess, OpenProcess, CREATE_NEW_CONSOLE, CREATE_NO_WINDOW,
-            PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_VM_READ,
+            GetCurrentProcess, OpenProcess, CREATE_NO_WINDOW, PROCESS_QUERY_LIMITED_INFORMATION,
+            PROCESS_VM_READ,
         },
     },
 };
@@ -25,24 +25,18 @@ pub fn home() -> PathBuf {
 pub fn spotify_users() -> Option<PathBuf> {
     Some(PathBuf::from(env::var_os("LOCALAPPDATA")?).join("Spotify/Users"))
 }
-pub fn setup_key(data: &Path) -> io::Result<Child> {
-    Command::new(crate::engine::binary())
-        .current_dir(home())
-        .arg("setup-api-key")
-        .creation_flags(CREATE_NEW_CONSOLE)
-        .arg("--data-dir")
-        .arg(data)
-        .spawn()
+fn powershell() -> Option<PathBuf> {
+    let root = PathBuf::from(env::var_os("SystemRoot")?);
+    Some(root.join(r"System32\WindowsPowerShell\v1.0\powershell.exe"))
 }
 pub fn hide_console(cmd: &mut Command) {
     cmd.creation_flags(CREATE_NO_WINDOW);
 }
 /// Installateur PowerShell intégré, sans texte venu du réseau ou du presse-papiers.
 pub fn install_soloist() -> bool {
-    let Some(root) = env::var_os("SystemRoot") else {
+    let Some(shell) = powershell() else {
         return false;
     };
-    let shell = PathBuf::from(root).join(r"System32\WindowsPowerShell\v1.0\powershell.exe");
     let script = format!(
         "& {{\n{}\n}} -FromSillage",
         include_str!("../../../Installer-Soloist.ps1")

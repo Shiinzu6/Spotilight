@@ -552,7 +552,7 @@ fn offscreen_layouts() {
                     )));
                 } else {
                     if name == "setup" {
-                        assert!(c.hits.iter().any(|b| b.action == Action::Setup));
+                        assert!(c.hits.iter().any(|b| b.action == Action::PasteKey));
                         assert!(!c.hits.iter().any(|b| b.action == Action::Jam));
                     } else {
                         assert!(c.hits.iter().any(|b| b.action == Action::Jam));
@@ -1343,4 +1343,119 @@ fn update_choice_is_saved_and_the_preview_stays_idle() {
         a.updater.status,
         Status::Failed("Service unavailable.".into())
     );
+}
+
+/// L'icône du bas à droite reste à côté de son texte, quelle que soit sa longueur.
+/// Images avec SILLAGE_SNAPSHOTS.
+#[test]
+fn footer_icon_stays_next_to_its_text() {
+    use crate::render::Surface;
+    let dir = std::env::var_os("SILLAGE_SNAPSHOTS").map(std::path::PathBuf::from);
+    let long = "Enceinte du salon de la maison de campagne 🎧 avec un nom interminable";
+    let mut a = App::new(false);
+    a.act(Action::Demo, 0, None);
+    a.options.memory = true;
+    let run = |a: &App, name: &str, scale: f32| {
+        let (w, h) = (850, 570);
+        let px = |n: i32| (n as f32 * scale).round() as i32;
+        let frame = Surface::new(px(w), px(h), |v| v.fill(0)).unwrap();
+        let mut c = Canvas {
+            dc: frame.dc,
+            w,
+            h,
+            scale,
+            hits: vec![],
+            hover: None,
+        };
+        let local = name.starts_with("local");
+        if a.demo {
+            c.draw(a);
+        } else if local {
+            // Ce texte demande un lecteur connecté : seul l'état est dessiné.
+            let text = crate::langue::tr("Écouter sur ce Mac");
+            c.status(text, crate::icons::PC, crate::ui::DIM, true);
+        } else {
+            c.footer(a);
+        }
+        unsafe { GdiFlush() };
+        let bits = unsafe { std::slice::from_raw_parts(frame.bits, (frame.w * frame.h) as usize) };
+        // Colonnes encrées de la ligne d'état, dans sa moitié droite.
+        let row = |y: i32| &bits[(y * frame.w) as usize..][..frame.w as usize];
+        let (from, to) = (px(w / 2), px(w - 20));
+        let inked: Vec<i32> = (from..to)
+            .filter(|&x| {
+                (px(h - 28)..px(h - 10)).any(|y| {
+                    let (p, back) = (row(y)[x as usize], row(y)[from as usize]);
+                    (0..3).any(|n| ((p >> (n * 8)) & 255).abs_diff((back >> (n * 8)) & 255) > 40)
+                })
+            })
+            .collect();
+        let (start, end) = (inked[0], *inked.last().unwrap());
+        // L'icône finit au premier blanc de plus de 4 px logiques.
+        let gap = inked
+            .windows(2)
+            .map(|p| ((p[1] - p[0] - 1) as f32 / scale, p[0]))
+            .find(|g| g.0 > 4.)
+            .unwrap();
+        assert!((5. ..=9.5).contains(&gap.0), "{name} {scale} : {gap:?}");
+        assert!((gap.1 - start) as f32 <= 17. * scale, "{name} {scale}");
+        assert!((end - px(w - 25)).abs() <= px(3), "{name} {scale} : {end}");
+        assert!(start >= px(w - 25 - 173 - 23), "{name} {scale} : {start}");
+        let zone = c.hits.iter().rfind(|b| b.action == Action::Activate);
+        assert_eq!(zone.is_some(), a.demo || local);
+        if let Some(r) = zone.map(|b| b.rect) {
+            assert!(r.left <= start && start - r.left <= px(10) && r.right > end);
+        }
+        if let Some(dir) = &dir {
+            let top = px(h - 112);
+            let mut file = b"BM".to_vec();
+            let high = frame.h - top;
+            for n in [0, 0, 54, 40, frame.w, -high, 1 | 32 << 16, 0, 0, 0, 0, 0, 0] {
+                file.extend_from_slice(&n.to_le_bytes());
+            }
+            for p in &bits[(top * frame.w) as usize..] {
+                let back = (74 * (255 - (p >> 24)) + 127) / 255 * 0x10101;
+                let glass = crate::glass::enabled();
+                let p = if glass { (p & 0xffffff) + back } else { *p };
+                file.extend_from_slice(&p.to_le_bytes());
+            }
+            std::fs::write(dir.join(format!("pied-{name}-{scale}.bmp")), file).unwrap();
+        }
+    };
+    for code in ["fr", "en"] {
+        a.options.language = crate::langue::choix(Some(code));
+        a.apply_language();
+        for (theme, glass, pastel) in [
+            ("classique", false, None),
+            ("verre", true, None),
+            ("pastel", false, Some(0xb9a7ef)),
+        ] {
+            a.options.glass = glass;
+            crate::glass::enable(glass);
+            a.options.pastel = pastel;
+            a.sync_pastel();
+            a.cover_color.advance(1000.);
+            for font in [0, 2] {
+                a.options.font = font;
+                for scale in [1., 1.25, 1.5, 2.] {
+                    for state in ["apercu", "local", "lecture", "appareil"] {
+                        a.demo = state == "apercu";
+                        a.player.active = state == "lecture";
+                        a.connect.selected =
+                            (state == "appareil").then(|| crate::connect::Device {
+                                id: "salon".into(),
+                                name: long.into(),
+                                kind: "speaker".into(),
+                                active: true,
+                                blocked: false,
+                                volume: true,
+                            });
+                        run(&a, &format!("{state}-{theme}-{code}-{font}"), scale);
+                    }
+                }
+            }
+        }
+    }
+    crate::glass::enable(false);
+    crate::fonts::set_mode(0);
 }

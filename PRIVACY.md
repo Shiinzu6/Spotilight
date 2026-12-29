@@ -11,7 +11,7 @@ Everything is in `~/Library/Application Support/Sillage` on Mac and `%LOCALAPPDA
 | Data | Where |
 |---|---|
 | Spotify sign-in for your library | macOS Keychain, or a file encrypted by Windows for your account |
-| Soloist key and session, audio cache | `data` and `cache`, managed by Soloist |
+| Soloist key and session, audio cache | `data` and `cache`, managed by Soloist. The key you paste goes straight to Soloist: Spotilight keeps no copy |
 | Titles, artists and cover links of your likes, opened playlists and searches | `likes.sqlite3` |
 | Covers, up to 100 MB | `pochettes` |
 | Blends and profile picture | `blends.json`, `avatar.json` |
@@ -54,7 +54,7 @@ Tout est dans `~/Library/Application Support/Sillage` sur Mac et `%LOCALAPPDATA%
 | Données | Emplacement |
 |---|---|
 | Connexion Spotify pour ta bibliothèque | Trousseau de macOS, ou fichier chiffré par Windows pour ton compte |
-| Clé et session Soloist, cache audio | `data` et `cache`, gérés par Soloist |
+| Clé et session Soloist, cache audio | `data` et `cache`, gérés par Soloist. La clé que tu colles va directement à Soloist : Spotilight n'en garde aucune copie |
 | Titres, artistes et liens de pochettes de tes likes, playlists ouvertes et recherches | `likes.sqlite3` |
 | Pochettes, 100 Mo au maximum | `pochettes` |
 | Blends et photo de profil | `blends.json`, `avatar.json` |

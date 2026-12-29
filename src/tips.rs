@@ -122,12 +122,15 @@ pub fn repaint(c: &Canvas) {
     })
 }
 
-fn caption(a: &App, hit: Hit, x: i32, compact: bool) -> Option<(String, &'static str)> {
+fn caption(a: &App, hit: Hit, x: i32, compact: bool, mini: bool) -> Option<(String, &'static str)> {
     use Action::*;
     let p = &a.player;
     let mut key = "";
     let like = |uri: &str| {
-        if a.liked(uri) {
+        if a.liked(uri) && !mini {
+            // Le clic ouvre la popup, qui sert aussi à retirer le like.
+            tr("Ajouter à la playlist")
+        } else if a.liked(uri) {
             tr("Retirer des titres likés")
         } else {
             tr("Ajouter aux titres likés")
@@ -470,7 +473,8 @@ pub fn paint_region(c: &mut Canvas, a: &App, fresh: RECT) {
     paint_in(c, a, Some(fresh));
 }
 fn paint_in(c: &mut Canvas, a: &App, fresh: Option<RECT>) {
-    if a.drag.is_some() || a.preview_slider.is_some() {
+    // Sur une ligne, une infobulle cacherait tout le lecteur.
+    if a.drag.is_some() || a.preview_slider.is_some() || c.h < crate::formats::ROW {
         return;
     }
     STATE.with_borrow_mut(|s| {
@@ -487,7 +491,9 @@ fn paint_in(c: &mut Canvas, a: &App, fresh: Option<RECT>) {
             return;
         }
         let r = hit.rect;
-        let Some((label, key)) = caption(a, hit, px, r.right - r.left <= c.px(72)) else {
+        // Le mini-lecteur peut être très large : son bouton de retour le désigne.
+        let mini = c.hits.iter().any(|h| h.action == Action::ExitMini);
+        let Some((label, key)) = caption(a, hit, px, r.right - r.left <= c.px(72), mini) else {
             s.started = None;
             s.rise = None;
             s.patch = None;

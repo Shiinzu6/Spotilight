@@ -1,0 +1,32 @@
+SPOTILIGHT (English below)
+
+Il te faut un PC 64 bits sous Windows 11 et ton propre
+compte Spotify Premium.
+
+1. Extrais le dossier où tu veux, puis ouvre Spotilight.exe. Si « Windows a
+   protégé votre ordinateur » s'affiche, clique sur « Informations
+   complémentaires », puis sur « Exécuter quand même ».
+2. Clique sur « Installer Soloist », crée ta clé sur le site de Spotify, puis
+   colle-la dans la fenêtre qui s'ouvre. Ne la donne à personne.
+3. Ouvre Spotify sur le même réseau, lance un titre et choisis « Spotilight »
+   dans la liste des appareils.
+4. Facultatif : pour tes likes et tes playlists, suis les étapes affichées
+   dans l'app pour créer ton Client ID.
+
+Projet indépendant, ni créé ni approuvé par Spotify.
+
+----------------------------------------------------------------------
+
+You need a 64-bit PC with Windows 11 and your own Spotify
+Premium account.
+
+1. Extract the folder anywhere, then open Spotilight.exe. If "Windows
+   protected your PC" appears, click "More info", then "Run anyway".
+2. Click "Install Soloist", create your key on Spotify's website, then paste
+   it in the window that opens. Never share it.
+3. Open Spotify on the same network, play a song and choose "Spotilight" in
+   the device list.
+4. Optional: for your likes and playlists, follow the steps shown in the app
+   to create your Client ID.
+
+Independent project, not made or endorsed by Spotify.

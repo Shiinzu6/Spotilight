@@ -1,0 +1,19 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      - run: cargo test --locked
+  windows:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v7
+      # frameless_client ouvre une fenêtre plus grande que l'écran de cette machine.
+      - run: cargo test --locked -- --skip frameless_client

@@ -1,0 +1,22 @@
+101 ICON "Spotilight.ico"
+1 VERSIONINFO
+FILEVERSION VERSION_NOMBRES
+PRODUCTVERSION VERSION_NOMBRES
+FILEOS 0x40004
+FILETYPE 1
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040c04b0"
+        BEGIN
+            VALUE "FileDescription", "Spotilight"
+            VALUE "FileVersion", "VERSION_TEXTE"
+            VALUE "ProductName", "Spotilight"
+            VALUE "ProductVersion", "VERSION_TEXTE"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x040c, 1200
+    END
+END

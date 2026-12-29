@@ -1,0 +1,222 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <!-- heroicons/24/solid/home.svg -->
+  <symbol id="HOME" viewBox="0 0 24 24"><g fill="currentColor" transform="translate(0.00 0.00) scale(1)"><path d="M11.47 3.841a.75.75 0 0 1 1.06 0l8.69 8.69a.75.75 0 1 0 1.06-1.061l-8.689-8.69a2.25 2.25 0 0 0-3.182 0l-8.69 8.69a.75.75 0 1 0 1.061 1.06l8.69-8.689Z"/>
+  <path d="m12 5.432 8.159 8.159c.03.03.06.058.091.086v6.198c0 1.035-.84 1.875-1.875 1.875H15a.75.75 0 0 1-.75-.75v-4.5a.75.75 0 0 0-.75-.75h-3a.75.75 0 0 0-.75.75V21a.75.75 0 0 1-.75.75H5.625a1.875 1.875 0 0 1-1.875-1.875v-6.198a2.29 2.29 0 0 0 .091-.086L12 5.432Z"/></g></symbol>
+  <!-- lucide-static/icons/search.svg -->
+  <symbol id="SEARCH" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><circle cx="11" cy="11" r="8" />
+  <path d="m21 21-4.3-4.3" /></g></symbol>
+  <!-- lucide-static/icons/library.svg -->
+  <symbol id="LIBRARY" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(-1.20 -1.20) scale(1.1)"><path d="m16 6 4 14" />
+  <path d="M12 6v14" />
+  <path d="M8 8v12" />
+  <path d="M4 4v16" /></g></symbol>
+  <!-- lucide-static/icons/plus.svg -->
+  <symbol id="ADD" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><path d="M5 12h14" />
+  <path d="M12 5v14" /></g></symbol>
+  <!-- lucide-static/icons/circle-plus.svg -->
+  <symbol id="PLUS" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><circle cx="12" cy="12" r="10" />
+  <path d="M8 12h8" />
+  <path d="M12 8v8" /></g></symbol>
+  <!-- heroicons/24/solid/check-circle.svg -->
+  <symbol id="TICK" viewBox="0 0 24 24"><g fill="currentColor" transform="translate(-1.20 -1.20) scale(1.1)"><path fill-rule="evenodd" d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12Zm13.36-1.814a.75.75 0 1 0-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 0 0-1.06 1.06l2.25 2.25a.75.75 0 0 0 1.14-.094l3.75-5.25Z" clip-rule="evenodd"/></g></symbol>
+  <!-- heroicons/24/solid/heart.svg -->
+  <symbol id="HEART" viewBox="0 0 24 24"><g fill="currentColor" transform="translate(-1.20 -1.20) scale(1.1)"><path d="m11.645 20.91-.007-.003-.022-.012a15.247 15.247 0 0 1-.383-.218 25.18 25.18 0 0 1-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0 1 12 5.052 5.5 5.5 0 0 1 16.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 0 1-4.244 3.17 15.247 15.247 0 0 1-.383.219l-.022.012-.007.004-.003.001a.752.752 0 0 1-.704 0l-.003-.001Z"/></g></symbol>
+  <!-- lucide-static/icons/list-end.svg -->
+  <symbol id="QUEUE" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><path d="M16 12H3" />
+  <path d="M16 6H3" />
+  <path d="M10 18H3" />
+  <path d="M21 6v10a2 2 0 0 1-2 2h-5" />
+  <path d="m16 16-2 2 2 2" /></g></symbol>
+  <!-- remixicon/icons/Media/play-large-fill.svg -->
+  <symbol id="PLAY" viewBox="0 0 24 24"><g fill="currentColor" transform="translate(-2.34 -1.44) scale(1.12)"><path d="M6 20.1957V3.80421C6 3.01878 6.86395 2.53993 7.53 2.95621L20.6432 11.152C21.2699 11.5436 21.2699 12.4563 20.6432 12.848L7.53 21.0437C6.86395 21.46 6 20.9812 6 20.1957Z"/></g></symbol>
+  <!-- heroicons/24/solid/pause.svg -->
+  <symbol id="PAUSE" viewBox="0 0 24 24"><g fill="currentColor" transform="translate(-3.36 -3.36) scale(1.28)"><path fill-rule="evenodd" d="M6.75 5.25a.75.75 0 0 1 .75-.75H9a.75.75 0 0 1 .75.75v13.5a.75.75 0 0 1-.75.75H7.5a.75.75 0 0 1-.75-.75V5.25Zm7.5 0A.75.75 0 0 1 15 4.5h1.5a.75.75 0 0 1 .75.75v13.5a.75.75 0 0 1-.75.75H15a.75.75 0 0 1-.75-.75V5.25Z" clip-rule="evenodd"/></g></symbol>
+  <!-- remixicon/icons/Media/skip-back-fill.svg -->
+  <symbol id="PREV" viewBox="0 0 24 24"><g fill="currentColor" transform="translate(-2.28 -2.28) scale(1.19)"><path d="M8 11.3333L18.2227 4.51823C18.4524 4.36506 18.7628 4.42714 18.916 4.65691C18.9708 4.73904 19 4.83555 19 4.93426V19.0657C19 19.3419 18.7761 19.5657 18.5 19.5657C18.4013 19.5657 18.3048 19.5365 18.2227 19.4818L8 12.6667V19C8 19.5523 7.55228 20 7 20C6.44772 20 6 19.5523 6 19V5C6 4.44772 6.44772 4 7 4C7.55228 4 8 4.44772 8 5V11.3333Z"/></g></symbol>
+  <!-- remixicon/icons/Media/skip-forward-fill.svg -->
+  <symbol id="NEXT" viewBox="0 0 24 24"><g fill="currentColor" transform="translate(-2.28 -2.28) scale(1.19)"><path d="M16 12.6667L5.77735 19.4818C5.54759 19.6349 5.23715 19.5729 5.08397 19.3431C5.02922 19.261 5 19.1645 5 19.0657V4.93426C5 4.65812 5.22386 4.43426 5.5 4.43426C5.59871 4.43426 5.69522 4.46348 5.77735 4.51823L16 11.3333V5C16 4.44772 16.4477 4 17 4C17.5523 4 18 4.44772 18 5V19C18 19.5523 17.5523 20 17 20C16.4477 20 16 19.5523 16 19V12.6667Z"/></g></symbol>
+  <!-- remixicon/icons/Media/repeat-fill.svg -->
+  <symbol id="REPEAT" viewBox="0 0 24 24"><g fill="currentColor" transform="translate(0.00 0.00) scale(1)"><path d="M6 4H21C21.5523 4 22 4.44772 22 5V12H20V6H6V9L1 5L6 1V4ZM18 20H3C2.44772 20 2 19.5523 2 19V12H4V18H18V15L23 19L18 23V20Z"/></g></symbol>
+  <!-- remixicon/icons/Media/repeat-one-fill.svg -->
+  <symbol id="REPEAT_ONE" viewBox="0 0 24 24"><g fill="currentColor" transform="translate(0.00 0.00) scale(1)"><path d="M8 20V21.9325C8 22.2086 7.77614 22.4325 7.5 22.4325C7.38303 22.4325 7.26977 22.3915 7.17991 22.3166L3.06093 18.8841C2.84879 18.7073 2.82013 18.392 2.99691 18.1799C3.09191 18.0659 3.23264 18 3.38103 18H8L18 18C19.1046 18 20 17.1046 20 16V8H22V16C22 18.2091 20.2091 20 18 20H8ZM16 4V2.0675C16 1.79136 16.2239 1.5675 16.5 1.5675C16.617 1.5675 16.7302 1.60851 16.8201 1.68339L20.9391 5.11587C21.1512 5.29266 21.1799 5.60794 21.0031 5.82008C20.9081 5.93407 20.7674 5.99998 20.619 5.99998H16L6 6C4.89543 6 4 6.89543 4 8V16H2V8C2 5.79086 3.79086 4 6 4H16ZM11 8H13V16H11V10H9V9L11 8Z"/></g></symbol>
+  <!-- remixicon/icons/Media/shuffle-fill.svg -->
+  <symbol id="SHUFFLE" viewBox="0 0 24 24"><g fill="currentColor" transform="translate(0.00 0.00) scale(1)"><path d="M18 17.8832V16L23 19L18 22V19.9095C14.9224 19.4698 12.2513 17.4584 11.0029 14.5453L11 14.5386L10.9971 14.5453C9.57893 17.8544 6.32508 20 2.72483 20H2V18H2.72483C5.52503 18 8.05579 16.3312 9.15885 13.7574L9.91203 12L9.15885 10.2426C8.05579 7.66878 5.52503 6 2.72483 6H2V4H2.72483C6.32508 4 9.57893 6.14557 10.9971 9.45473L11 9.46141L11.0029 9.45473C12.2513 6.5416 14.9224 4.53022 18 4.09051V2L23 5L18 8V6.11684C15.7266 6.53763 13.7737 8.0667 12.8412 10.2426L12.088 12L12.8412 13.7574C13.7737 15.9333 15.7266 17.4624 18 17.8832Z"/></g></symbol>
+  <!-- lucide-static/icons/volume-x.svg -->
+  <symbol id="MUTED" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" />
+  <line x1="22" x2="16" y1="9" y2="15" />
+  <line x1="16" x2="22" y1="9" y2="15" /></g></symbol>
+  <!-- lucide-static/icons/volume-2.svg -->
+  <symbol id="LOUD" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" />
+  <path d="M16 9a5 5 0 0 1 0 6" />
+  <path d="M19.364 18.364a9 9 0 0 0 0-12.728" /></g></symbol>
+  <!-- lucide-static/icons/volume-1.svg -->
+  <symbol id="MID" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" />
+  <path d="M16 9a5 5 0 0 1 0 6" /></g></symbol>
+  <!-- lucide-static/icons/volume.svg -->
+  <symbol id="QUIET" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /></g></symbol>
+  <!-- lucide-static/icons/monitor.svg -->
+  <symbol id="PC" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><rect width="20" height="14" x="2" y="3" rx="2" />
+  <line x1="8" x2="16" y1="21" y2="21" />
+  <line x1="12" x2="12" y1="17" y2="21" /></g></symbol>
+  <!-- lucide-static/icons/monitor-speaker.svg -->
+  <symbol id="DEVICES" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><path d="M5.5 20H8" />
+  <path d="M17 9h.01" />
+  <rect width="10" height="16" x="12" y="4" rx="2" />
+  <path d="M8 6H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h4" />
+  <circle cx="17" cy="15" r="1" /></g></symbol>
+  <!-- lucide-static/icons/clock.svg -->
+  <symbol id="CLOCK" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><circle cx="12" cy="12" r="10" />
+  <polyline points="12 6 12 12 16 14" /></g></symbol>
+  <!-- lucide-static/icons/pin.svg -->
+  <symbol id="PIN" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><path d="M12 17v5" />
+  <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" /></g></symbol>
+  <!-- remixicon/icons/Map/pushpin-2-fill.svg -->
+  <symbol id="PINNED" viewBox="0 0 24 24"><g fill="currentColor" transform="translate(0.00 0.00) scale(1)"><path d="M18 3V5H17V11L19 14V16H13V23H11V16H5V14L7 11V5H6V3H18Z"/></g></symbol>
+  <!-- lucide-static/icons/link-2.svg -->
+  <symbol id="LINK" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><path d="M9 17H7A5 5 0 0 1 7 7h2" />
+  <path d="M15 7h2a5 5 0 1 1 0 10h-2" />
+  <line x1="8" x2="16" y1="12" y2="12" /></g></symbol>
+  <!-- lucide-static/icons/chevron-left.svg -->
+  <symbol id="BACK" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(-1.20 -1.20) scale(1.1)"><path d="m15 18-6-6 6-6" /></g></symbol>
+  <!-- lucide-static/icons/chevron-right.svg -->
+  <symbol id="FORWARD" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(-1.20 -1.20) scale(1.1)"><path d="m9 18 6-6-6-6" /></g></symbol>
+  <!-- heroicons/24/solid/ellipsis-horizontal.svg -->
+  <symbol id="MORE" viewBox="0 0 24 24"><g fill="currentColor" transform="translate(-1.80 -1.80) scale(1.15)"><path fill-rule="evenodd" d="M4.5 12a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0Zm6 0a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0Zm6 0a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0Z" clip-rule="evenodd"/></g></symbol>
+  <!-- lucide-static/icons/users-round.svg -->
+  <symbol id="FRIENDS" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><path d="M18 21a8 8 0 0 0-16 0" />
+  <circle cx="10" cy="8" r="5" />
+  <path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3" /></g></symbol>
+  <!-- lucide-static/icons/user-round.svg -->
+  <symbol id="PERSON" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><circle cx="12" cy="8" r="5" />
+  <path d="M20 21a8 8 0 0 0-16 0" /></g></symbol>
+  <!-- lucide-static/icons/settings.svg -->
+  <symbol id="OPTIONS" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+  <circle cx="12" cy="12" r="3" /></g></symbol>
+  <!-- lucide-static/icons/refresh-cw.svg -->
+  <symbol id="REFRESH" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+  <path d="M21 3v5h-5" />
+  <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+  <path d="M8 16H3v5" /></g></symbol>
+  <!-- lucide-static/icons/x.svg -->
+  <symbol id="CLOSE" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(-0.96 -0.96) scale(1.08)"><path d="M18 6 6 18" />
+  <path d="m6 6 12 12" /></g></symbol>
+  <!-- lucide-static/icons/arrow-up-down.svg -->
+  <symbol id="SORT" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><path d="m21 16-4 4-4-4" />
+  <path d="M17 20V4" />
+  <path d="m3 8 4-4 4 4" />
+  <path d="M7 4v16" /></g></symbol>
+  <!-- lucide-static/icons/sliders-horizontal.svg -->
+  <symbol id="FILTER" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><line x1="21" x2="14" y1="4" y2="4" />
+  <line x1="10" x2="3" y1="4" y2="4" />
+  <line x1="21" x2="12" y1="12" y2="12" />
+  <line x1="8" x2="3" y1="12" y2="12" />
+  <line x1="21" x2="16" y1="20" y2="20" />
+  <line x1="12" x2="3" y1="20" y2="20" />
+  <line x1="14" x2="14" y1="2" y2="6" />
+  <line x1="8" x2="8" y1="10" y2="14" />
+  <line x1="16" x2="16" y1="18" y2="22" /></g></symbol>
+  <!-- lucide-static/icons/list.svg -->
+  <symbol id="LIST" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><path d="M3 12h.01" />
+  <path d="M3 18h.01" />
+  <path d="M3 6h.01" />
+  <path d="M8 12h13" />
+  <path d="M8 18h13" />
+  <path d="M8 6h13" /></g></symbol>
+  <!-- lucide-static/icons/maximize-2.svg -->
+  <symbol id="FULL" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><polyline points="15 3 21 3 21 9" />
+  <polyline points="9 21 3 21 3 15" />
+  <line x1="21" x2="14" y1="3" y2="10" />
+  <line x1="3" x2="10" y1="21" y2="14" /></g></symbol>
+  <!-- lucide-static/icons/minimize-2.svg -->
+  <symbol id="RESTORE" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><polyline points="4 14 10 14 10 20" />
+  <polyline points="20 10 14 10 14 4" />
+  <line x1="14" x2="21" y1="10" y2="3" />
+  <line x1="3" x2="10" y1="21" y2="14" /></g></symbol>
+  <!-- lucide-static/icons/panel-right-close.svg -->
+  <symbol id="PANEL" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><rect width="18" height="18" x="3" y="3" rx="2" />
+  <path d="M15 3v18" />
+  <path d="m8 9 3 3-3 3" /></g></symbol>
+  <!-- lucide-static/icons/external-link.svg -->
+  <symbol id="OPEN" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><path d="M15 3h6v6" />
+  <path d="M10 14 21 3" />
+  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></g></symbol>
+  <!-- lucide-static/icons/history.svg -->
+  <symbol id="HISTORY" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+  <path d="M3 3v5h5" />
+  <path d="M12 7v5l4 2" /></g></symbol>
+  <!-- lucide-static/icons/circle-check.svg -->
+  <symbol id="SELECT" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><circle cx="12" cy="12" r="10" />
+  <path d="m9 12 2 2 4-4" /></g></symbol>
+  <!-- lucide-static/icons/list-music.svg -->
+  <symbol id="PLAYLIST" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><path d="M21 15V6" />
+  <path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" />
+  <path d="M12 12H3" />
+  <path d="M16 6H3" />
+  <path d="M12 18H3" /></g></symbol>
+  <!-- lucide-static/icons/compass.svg -->
+  <symbol id="BROWSE" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" />
+  <circle cx="12" cy="12" r="10" /></g></symbol>
+  <!-- lucide-static/icons/layout-grid.svg -->
+  <symbol id="GRID" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><rect width="7" height="7" x="3" y="3" rx="1" />
+  <rect width="7" height="7" x="14" y="3" rx="1" />
+  <rect width="7" height="7" x="14" y="14" rx="1" />
+  <rect width="7" height="7" x="3" y="14" rx="1" /></g></symbol>
+  <!-- lucide-static/icons/copy.svg -->
+  <symbol id="DUPE" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></g></symbol>
+  <!-- lucide-static/icons/panel-left-close.svg -->
+  <symbol id="LEFT_PANEL" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><rect width="18" height="18" x="3" y="3" rx="2" />
+  <path d="M9 3v18" />
+  <path d="m16 15-3-3 3-3" /></g></symbol>
+  <!-- lucide-static/icons/chevron-up.svg -->
+  <symbol id="UP" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><path d="m18 15-6-6-6 6" /></g></symbol>
+  <!-- lucide-static/icons/chevron-down.svg -->
+  <symbol id="DOWN" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><path d="m6 9 6 6 6-6" /></g></symbol>
+  <!-- lucide-static/icons/arrow-left.svg -->
+  <symbol id="ARROW" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><path d="m12 19-7-7 7-7" />
+  <path d="M19 12H5" /></g></symbol>
+  <!-- lucide-static/icons/disc-3.svg -->
+  <symbol id="DISC" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><circle cx="12" cy="12" r="10" />
+  <path d="M6 12c0-1.7.7-3.2 1.8-4.2" />
+  <circle cx="12" cy="12" r="2" />
+  <path d="M18 12c0 1.7-.7 3.2-1.8 4.2" /></g></symbol>
+  <!-- heroicons/24/solid/musical-note.svg -->
+  <symbol id="NOTE" viewBox="0 0 24 24"><g fill="currentColor" transform="translate(0.00 0.00) scale(1)"><path fill-rule="evenodd" d="M19.952 1.651a.75.75 0 0 1 .298.599V16.303a3 3 0 0 1-2.176 2.884l-1.32.377a2.553 2.553 0 1 1-1.403-4.909l2.311-.66a1.5 1.5 0 0 0 1.088-1.442V6.994l-9 2.572v9.737a3 3 0 0 1-2.176 2.884l-1.32.377a2.553 2.553 0 1 1-1.402-4.909l2.31-.66a1.5 1.5 0 0 0 1.088-1.442V5.25a.75.75 0 0 1 .544-.721l10.5-3a.75.75 0 0 1 .658.122Z" clip-rule="evenodd"/></g></symbol>
+  <!-- lucide-static/icons/panel-right-open.svg -->
+  <symbol id="EXPAND" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><rect width="18" height="18" x="3" y="3" rx="2" />
+  <path d="M15 3v18" />
+  <path d="m10 15-3-3 3-3" /></g></symbol>
+  <!-- lucide-static/icons/bell.svg -->
+  <symbol id="NOTIFY" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><path d="M10.268 21a2 2 0 0 0 3.464 0" />
+  <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" /></g></symbol>
+  <!-- lucide-static/icons/circle-arrow-down.svg -->
+  <symbol id="DOWNLOAD" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><circle cx="12" cy="12" r="10" />
+  <path d="M12 8v8" />
+  <path d="m8 12 4 4 4-4" /></g></symbol>
+  <!-- remixicon/icons/Media/video-fill.svg -->
+  <symbol id="VIDEO" viewBox="0 0 24 24"><g fill="currentColor" transform="translate(0.00 0.00) scale(1)"><path d="M3 3.9934C3 3.44476 3.44495 3 3.9934 3H20.0066C20.5552 3 21 3.44495 21 3.9934V20.0066C21 20.5552 20.5551 21 20.0066 21H3.9934C3.44476 21 3 20.5551 3 20.0066V3.9934ZM10.6219 8.41459C10.5562 8.37078 10.479 8.34741 10.4 8.34741C10.1791 8.34741 10 8.52649 10 8.74741V15.2526C10 15.3316 10.0234 15.4088 10.0672 15.4745C10.1897 15.6583 10.4381 15.708 10.6219 15.5854L15.5008 12.3328C15.5447 12.3035 15.5824 12.2658 15.6117 12.2219C15.7343 12.0381 15.6846 11.7897 15.5008 11.6672L10.6219 8.41459Z"/></g></symbol>
+  <!-- lucide-static/icons/mic-vocal.svg -->
+  <symbol id="MICROPHONE" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><path d="m11 7.601-5.994 8.19a1 1 0 0 0 .1 1.298l.817.818a1 1 0 0 0 1.314.087L15.09 12" />
+  <path d="M16.5 21.174C15.5 20.5 14.372 20 13 20c-2.058 0-3.928 2.356-6 2-2.072-.356-2.775-3.369-1.5-4.5" />
+  <circle cx="16" cy="7" r="5" /></g></symbol>
+  <!-- lucide-static/icons/speaker.svg -->
+  <symbol id="SPEAKER" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><rect width="16" height="20" x="4" y="2" rx="2" />
+  <path d="M12 6h.01" />
+  <circle cx="12" cy="14" r="4" />
+  <path d="M12 14h.01" /></g></symbol>
+  <!-- lucide-static/icons/picture-in-picture-2.svg -->
+  <symbol id="COMPACT" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><path d="M21 9V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10c0 1.1.9 2 2 2h4" />
+  <rect width="10" height="7" x="12" y="13" rx="2" /></g></symbol>
+  <!-- lucide-static/icons/audio-lines.svg -->
+  <symbol id="SOUND" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><path d="M2 10v3" />
+  <path d="M6 6v11" />
+  <path d="M10 3v18" />
+  <path d="M14 8v7" />
+  <path d="M18 5v13" />
+  <path d="M22 10v3" /></g></symbol>
+  <!-- lucide-static/icons/user-round-plus.svg -->
+  <symbol id="FOLLOW" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.00 0.00) scale(1)"><path d="M2 21a8 8 0 0 1 13.292-6" />
+  <circle cx="10" cy="8" r="5" />
+  <path d="M19 16v6" />
+  <path d="M22 19h-6" /></g></symbol>
+</svg>

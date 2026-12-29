@@ -1,0 +1,3 @@
+/* Demandes d'autorisation de macOS, dans la langue du système. */
+NSAudioCaptureUsageDescription = "Spotilight écoute uniquement le son de Soloist pour animer Soie Live. Rien n’est enregistré.";
+NSLocalNetworkUsageDescription = "Spotilight cherche les enceintes et appareils Spotify Connect ou Google Cast de ton réseau.";

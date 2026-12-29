@@ -1,0 +1,26 @@
+# Un tag « v1.2.3 » compile Mac et Windows depuis le même commit et prépare
+# une version en brouillon : elle n'est publique qu'après validation à la main.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      - name: Même version dans le tag et dans Cargo.toml
+        run: test "$GITHUB_REF_NAME" = "v$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+      - run: cargo test --locked
+      - run: ./Creer-Paquet-Mac.sh
+      - run: ./Creer-App-Windows.sh
+      - name: Brouillon
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd target
+          shasum -a 256 Spotilight.dmg Spotilight-Windows.zip > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --draft --title "Spotilight ${GITHUB_REF_NAME#v}" \
+            --generate-notes Spotilight.dmg Spotilight-Windows.zip SHA256SUMS.txt

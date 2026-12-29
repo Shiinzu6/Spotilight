@@ -1,0 +1,33 @@
+SPOTILIGHT (English below)
+
+Il te faut un Mac Apple Silicon sous macOS 14.2 ou plus récent et ton propre
+compte Spotify Premium.
+
+1. Glisse Spotilight dans Applications, puis ouvre-la. macOS la bloque la
+   première fois : va dans Réglages Système > Confidentialité et sécurité,
+   descends et clique sur « Ouvrir quand même ».
+2. Clique sur « Installer Soloist », crée ta clé sur le site de Spotify, puis
+   colle-la dans la fenêtre Terminal. Ne la donne à personne.
+3. Ouvre Spotify sur le même réseau, lance un titre et choisis « Spotilight »
+   dans la liste des appareils.
+4. Facultatif : pour tes likes et tes playlists, suis les étapes affichées
+   dans l'app pour créer ton Client ID.
+
+Projet indépendant, ni créé ni approuvé par Spotify.
+
+----------------------------------------------------------------------
+
+You need a Mac with Apple Silicon, macOS 14.2 or later, and your own Spotify
+Premium account.
+
+1. Drag Spotilight to Applications, then open it. macOS blocks it the first
+   time: go to System Settings > Privacy & Security, scroll down and click
+   "Open Anyway".
+2. Click "Install Soloist", create your key on Spotify's website, then paste
+   it in the Terminal window. Never share it.
+3. Open Spotify on the same network, play a song and choose "Spotilight" in
+   the device list.
+4. Optional: for your likes and playlists, follow the steps shown in the app
+   to create your Client ID.
+
+Independent project, not made or endorsed by Spotify.

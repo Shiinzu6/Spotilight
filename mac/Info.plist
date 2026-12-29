@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key><string>local.sillage.mac</string>
+	<key>CFBundleName</key><string>Spotilight</string>
+	<key>CFBundleDisplayName</key><string>Spotilight</string>
+	<key>CFBundleExecutable</key><string>Sillage</string>
+	<key>CFBundleIconFile</key><string>Spotilight</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+	<key>CFBundleDevelopmentRegion</key><string>en</string>
+	<key>CFBundleLocalizations</key><array><string>fr</string><string>en</string></array>
+	<key>CFBundleShortVersionString</key><string>VERSION</string>
+	<key>CFBundleVersion</key><string>VERSION</string>
+	<key>LSMinimumSystemVersion</key><string>14.2</string>
+	<key>LSApplicationCategoryType</key><string>public.app-category.music</string>
+	<key>NSHighResolutionCapable</key><true/>
+	<key>NSPrincipalClass</key><string>NSApplication</string>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>Spotilight only listens to Soloist’s audio to animate Live Silk. Nothing is recorded.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Spotilight looks for Spotify Connect and Google Cast speakers and devices on your network.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_googlecast._tcp</string>
+		<string>_spotify-connect._tcp</string>
+	</array>
+</dict>
+</plist>

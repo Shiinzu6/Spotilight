@@ -1,0 +1,3 @@
+/* Demandes d'autorisation de macOS, en anglais. */
+NSAudioCaptureUsageDescription = "Spotilight only listens to Soloist’s audio to animate Live Silk. Nothing is recorded.";
+NSLocalNetworkUsageDescription = "Spotilight looks for Spotify Connect and Google Cast speakers and devices on your network.";

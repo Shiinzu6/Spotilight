@@ -1,11 +1,11 @@
 <p align="center"><img src="Logo.png" alt="" width="96" height="96"></p>
 <h1 align="center">Spotilight</h1>
 <p align="center">A light, native Spotify player for Mac and Windows, written in Rust.</p>
-<p align="center"><a href="../../releases/latest"><b>Download</b></a> · <a href="#install">Install</a> · <a href="PRIVACY.md">Privacy</a> · <a href="README.fr.md">Français</a></p>
+<p align="center"><a href="../../releases/latest"><b>Download</b></a> · <a href="#install">Install</a> · <a href="PRIVACY.md">Privacy</a></p>
 
-<p align="center"><a href="https://github.com/Shiinzu6/Spotilight/blob/media/main-en.mp4"><img src="https://raw.githubusercontent.com/Shiinzu6/Spotilight/media/main-en.webp" alt="Resizing the panels, searching, changing colours and opening full-screen lyrics in Spotilight" width="100%"></a></p>
+<p align="center"><a href="https://github.com/Shiinzu6/Spotilight/raw/media/main-en.mp4"><img src="https://raw.githubusercontent.com/Shiinzu6/Spotilight/media/main-en.webp" alt="Resizing the panels, searching, changing colours and opening full-screen lyrics in Spotilight" width="100%"></a></p>
 
-<p align="center"><sub>Demo library: songs, covers and lyrics are invented. Click a video for the sharp version.</sub></p>
+<p align="center"><sub>Demo library: songs, covers and lyrics are invented. Click a video to download it in higher quality.</sub></p>
 
 - **DJ**: start Spotify's DJ in one click, right in the player.
 - **Blends**: your Blends with their songs, and who added what. Found automatically from the Spotify desktop app, or added with a link.
@@ -18,7 +18,7 @@ Also: search, queue, history, Spotify Connect, English and French.
 
 ## Mini player
 
-<p align="center"><a href="https://github.com/Shiinzu6/Spotilight/blob/media/mini-en.mp4"><img src="https://raw.githubusercontent.com/Shiinzu6/Spotilight/media/mini-en.webp" alt="The mini player going from large to a thin banner, then moving over another window" width="100%"></a></p>
+<p align="center"><a href="https://github.com/Shiinzu6/Spotilight/raw/media/mini-en.mp4"><img src="https://raw.githubusercontent.com/Shiinzu6/Spotilight/media/mini-en.webp" alt="The mini player going from large to a thin banner, then moving over another window" width="100%"></a></p>
 
 Big cover, slim banner or tiny: drag a corner and it adapts.
 

@@ -38,7 +38,7 @@ pub enum Setting {
     Pastel(u32),
     Zoom(i32),
     ZoomStep(i32),
-    Font,
+    Font(i32),
     Language(i32),
     Audio(usize, i32),
     DesktopLikes,
@@ -135,7 +135,7 @@ impl Options {
             .map_or_else(initial_blur, |n| n as u8);
         self.tint = v["tint"].as_u64().filter(|&n| n < 3).unwrap_or(0) as u8;
         self.zoom = v["zoom"].as_i64().unwrap_or(100).clamp(70, 130) as i32;
-        self.font = if v["font"] == 2 { 2 } else { 0 };
+        self.font = crate::fonts::saved(v["font"].as_u64());
         self.language = crate::langue::choix(v["language"].as_str());
         self.memory = v["memory"].as_bool().unwrap_or(true);
         self.updates = v["updates"].as_bool().unwrap_or(true);
@@ -251,7 +251,7 @@ impl App {
             }
             Zoom(n) => self.options.zoom = n.clamp(70, 130),
             ZoomStep(n) => self.options.zoom = (self.options.zoom + n).clamp(70, 130),
-            Font => self.options.font = if self.options.font == 2 { 0 } else { 2 },
+            Font(delta) => self.options.font = crate::fonts::step(self.options.font, delta),
             Language(delta) => {
                 self.options.language = crate::langue::voisin(self.options.language, delta);
                 self.apply_language();
@@ -987,7 +987,13 @@ impl Canvas {
             tr("Police des titres"),
             tr("Aperçu immédiat sur le lecteur."),
         );
-        choose(self, cy, crate::fonts::label(a.options.font), Font, Font);
+        choose(
+            self,
+            cy,
+            crate::fonts::label(a.options.font),
+            Font(-1),
+            Font(1),
+        );
         for (title, sub, value, s) in [
             (
                 tr("Bibliothèque en liste"),

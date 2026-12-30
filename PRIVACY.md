@@ -33,7 +33,7 @@ Like any website, these services see your IP address.
 
 ## Access on your computer
 
-- **Spotify desktop files**: read to find Blends, and your liked songs when Spotify limits requests. Never changed, never sent. The liked songs part can be turned off in Preferences.
+- **Spotify desktop files**: read to find Blends, your liked songs when Spotify limits requests, and the Spotify Mix font if you choose it. Never changed, never sent. The liked songs part can be turned off in Preferences.
 - **System audio on Mac**: only Soloist's sound, to move Live Silk. Nothing is recorded.
 - **Accessibility on Mac**: only if you start a Jam from Spotilight, to press the button in Spotify.
 
@@ -76,7 +76,7 @@ Comme tout site web, ces services voient ton adresse IP.
 
 ## Accès sur ton ordinateur
 
-- **Fichiers de l'app Spotify** : lus pour retrouver les Blends, et tes titres likés quand Spotify limite les requêtes. Jamais modifiés, jamais envoyés. La partie titres likés se coupe dans les Préférences.
+- **Fichiers de l'app Spotify** : lus pour retrouver les Blends, tes titres likés quand Spotify limite les requêtes, et la police Spotify Mix si tu la choisis. Jamais modifiés, jamais envoyés. La partie titres likés se coupe dans les Préférences.
 - **Son du système sur Mac** : seulement celui de Soloist, pour animer Soie Live. Rien n'est enregistré.
 - **Accessibilité sur Mac** : seulement si tu lances un Jam depuis Spotilight, pour actionner le bouton dans Spotify.
 

@@ -635,6 +635,8 @@ fn dragged_dividers_keep_space_for_the_music() {
 fn independent_scroll_and_last_row() {
     let mut a = App::new(false);
     a.act(Action::Demo, 0, None);
+    // Avec des paroles, le panneau de droite dépasse l'écran.
+    a.lyrics.demo_sheet("[00:01]A\n[00:02]B");
     a.fit(1920, 1020);
     a.page.aim(120);
     for _ in 0..24 {
@@ -1435,7 +1437,7 @@ fn footer_icon_stays_next_to_its_text() {
             a.options.pastel = pastel;
             a.sync_pastel();
             a.cover_color.advance(1000.);
-            for font in [0, 2] {
+            for font in [0, 2, 3, 4, 5] {
                 a.options.font = font;
                 for scale in [1., 1.25, 1.5, 2.] {
                     for state in ["apercu", "local", "lecture", "appareil"] {

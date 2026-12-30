@@ -240,7 +240,6 @@ pub const TEXTES: &[(&str, &str)] = &[
     ("Impossible de sauvegarder les paroles.", "Couldn’t save the lyrics."),
     ("Paroles synchronisées", "Synced lyrics"),
     ("Aperçu des paroles", "Lyrics preview"),
-    ("Ouvrir pour coller un texte LRC", "Open to paste LRC text"),
     ("Paroles", "Lyrics"),
     ("Aucun titre en cours", "Nothing playing"),
     ("Synchronisées", "Synced"),

@@ -6,6 +6,7 @@ use super::{
     sys::Foundation::{RECT, SIZE},
 };
 use std::{
+    cell::RefCell,
     ffi::c_void,
     ptr::{null, null_mut},
 };
@@ -56,6 +57,7 @@ extern "C" {
     static kCTFontAttributeName: Ref;
     static kCTForegroundColorFromContextAttributeName: Ref;
     fn CTFontCreateWithName(name: Ref, size: f64, matrix: *const c_void) -> Ref;
+    fn CTFontCreateWithFontDescriptor(d: Ref, size: f64, matrix: *const c_void) -> Ref;
     fn CTFontGetAscent(f: Ref) -> f64;
     fn CTFontGetDescent(f: Ref) -> f64;
     fn CTLineCreateWithAttributedString(s: Ref) -> Ref;
@@ -64,10 +66,13 @@ extern "C" {
     fn CTLineDraw(l: Ref, c: Ref);
     fn CTTypesetterCreateWithAttributedString(s: Ref) -> Ref;
     fn CTTypesetterSuggestClusterBreak(t: Ref, start: isize, w: f64) -> isize;
+    fn CTFontManagerCreateFontDescriptorsFromData(data: Ref) -> Ref;
 }
 #[link(name = "CoreFoundation", kind = "framework")]
 extern "C" {
     fn CFAttributedStringCreate(alloc: Ref, s: Ref, attributes: Ref) -> Ref;
+    fn CFArrayGetCount(a: Ref) -> isize;
+    fn CFArrayGetValueAtIndex(a: Ref, i: isize) -> Ref;
     static kCFBooleanTrue: Ref;
 }
 
@@ -76,6 +81,34 @@ pub(super) struct Font {
     // Le dessin des caractères système dépend du corps. Les composer à leur taille
     // visible, puis agrandir le masque.
     zoom: f64,
+}
+
+type Registered = (&'static str, i32, Cf);
+thread_local! {
+    static PRIVATE: RefCell<Vec<Registered>> = const { RefCell::new(Vec::new()) };
+}
+/// Police privée d'une seule variante, lisible sur ce thread uniquement.
+pub(super) fn register(bytes: &[u8], family: &'static str, weight: i32) -> bool {
+    let found = (|| unsafe {
+        let list = Cf::own(CTFontManagerCreateFontDescriptorsFromData(
+            Cf::data(bytes)?.get(),
+        ))?;
+        if CFArrayGetCount(list.get()) != 1 {
+            return None;
+        }
+        Cf::retain(CFArrayGetValueAtIndex(list.get(), 0))
+    })();
+    let Some(descriptor) = found else {
+        return false;
+    };
+    PRIVATE.with_borrow_mut(|l| l.push((family, weight, descriptor)));
+    true
+}
+pub(super) fn unregister(family: &'static str, weight: i32) {
+    let _ = PRIVATE.try_with(|l| {
+        l.borrow_mut()
+            .retain(|(f, w, _)| *f != family || *w != weight)
+    });
 }
 
 fn system(size: f64, weight: i32) -> Option<Cf> {
@@ -115,8 +148,15 @@ pub unsafe fn CreateFontW(
 ) -> HGDIOBJ {
     let name = String::from_utf16_lossy(units(name, -1));
     let size = height.unsigned_abs().max(1) as f64;
+    let private = PRIVATE.with_borrow(|l| {
+        l.iter()
+            .find(|(f, w, _)| *f == name && *w == weight)
+            .map(|(_, _, d)| d.clone())
+    });
     let mut zoom = 1.;
-    let font = if name == "Arial" {
+    let font = if let Some(d) = private {
+        Cf::own(CTFontCreateWithFontDescriptor(d.get(), size, null()))
+    } else if name == "Arial" {
         let exact = if weight >= 700 {
             "Arial-BoldMT"
         } else {

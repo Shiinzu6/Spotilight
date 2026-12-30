@@ -23,7 +23,7 @@ for langue in fr en; do
     cp "mac/$langue.lproj/InfoPlist.strings" "$app/Contents/Resources/$langue.lproj/"
 done
 python3 outils/licences.py aarch64-apple-darwin "$app/Contents/Resources/Licences.txt" \
-    assets/glass/LICENSES.txt "$(rustc --print sysroot)/share/doc/rust/licenses/MIT.txt"
+    assets/glass/LICENSES.txt assets/fonts/inter/OFL.txt assets/fonts/figtree/OFL.txt "$(rustc --print sysroot)/share/doc/rust/licenses/MIT.txt"
 # L'exécutable, l'identifiant et les données gardent le nom « Sillage » : les
 # réglages, le Trousseau et les autorisations de macOS suivent.
 # Un nouveau fichier : macOS mémorise la signature de l'ancien.

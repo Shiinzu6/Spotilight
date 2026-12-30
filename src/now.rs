@@ -30,16 +30,16 @@ struct Layout {
 }
 
 impl Layout {
-    fn new(width: i32, player: &Player) -> Self {
+    fn new(width: i32, player: &Player, lyrics: bool) -> Self {
         let inner = width - 2 * PAD;
         // La pochette et le visuel en fond occupent le même espace dans le flux.
         let title = HEADER + inner + PAD;
         let card = title + 31 + 20 + 12 + PAD;
-        let card_h = 177;
-        let next = if player.item.name.is_empty() {
-            card
+        // Sans paroles, la suite prend la place de la carte.
+        let (card_h, next) = if lyrics && !player.item.name.is_empty() {
+            (177, card + 177 + PAD)
         } else {
-            card + card_h + PAD
+            (0, card)
         };
         let columns = if width >= 352 { 2 } else { 1 };
         let count = player.queue.len().min(if columns == 2 { 2 } else { 3 }) as i32;
@@ -67,7 +67,7 @@ impl Layout {
 }
 
 fn panel_layout(a: &App, width: i32, visible: i32) -> Layout {
-    let mut l = Layout::new(width, &a.player);
+    let mut l = Layout::new(width, &a.player, a.lyrics.card());
     if a.portrait && !a.player.item.name.is_empty() {
         let delta = visible - l.card;
         l.title += delta;
@@ -367,7 +367,10 @@ impl Canvas {
             }
         }
 
-        if !empty && top + layout.card + layout.card_h > TOP && top + layout.card < self.h - FOOT {
+        if layout.card_h > 0
+            && top + layout.card + layout.card_h > TOP
+            && top + layout.card < self.h - FOOT
+        {
             let y = top + layout.card;
             let tone = if glass || crate::glass::pastel().is_some() {
                 0x202020
@@ -569,16 +572,19 @@ mod tests {
         let mut p = Player::default();
         p.item.name = "Test".into();
         p.queue = vec![p.item.clone(); 4];
-        let l = Layout::new(420, &p);
+        let l = Layout::new(420, &p, true);
         assert_eq!(l.inner, 388);
         assert_eq!(l.title, 468);
         assert_eq!(l.card, 547);
         assert_eq!(l.card_h, 177);
         assert_eq!(l.tile, 186);
-        assert_eq!(Layout::new(351, &p).columns, 1);
-        assert_eq!(Layout::new(352, &p).columns, 2);
+        let bare = Layout::new(420, &p, false);
+        assert_eq!((bare.next, bare.card_h), (l.card, 0));
+        assert_eq!(l.end - bare.end, 177 + PAD);
+        assert_eq!(Layout::new(351, &p, true).columns, 1);
+        assert_eq!(Layout::new(352, &p, true).columns, 2);
         for width in 280..=420 {
-            let l = Layout::new(width, &p);
+            let l = Layout::new(width, &p, true);
             assert_eq!(l.title, HEADER + width - PAD);
             assert_eq!(l.card, l.title + 79);
             assert!(l.end > l.next + 38);
@@ -626,7 +632,7 @@ mod tests {
     fn glass_fades_to_clear_before_album() {
         let art = Art::new(96, vec![WHITE; 96 * 96]);
         for width in [280, 301, 420] {
-            let height = Layout::new(width, &Player::default()).card;
+            let height = Layout::new(width, &Player::default(), true).card;
             let backdrop = Backdrop::new(&art, width, Some(height)).unwrap();
             let sample =
                 |y: i32| unsafe { *backdrop.image.bits.add((y * width + width / 2) as usize) };

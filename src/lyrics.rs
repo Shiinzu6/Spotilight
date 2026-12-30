@@ -149,6 +149,8 @@ pub struct Panel {
     size: (i32, i32, u8, bool),
     height: i32,
     retry: Option<Instant>,
+    /// La carte du titre précédent reste en place pendant la recherche suivante.
+    keep: bool,
 }
 struct Stage {
     left: i32,
@@ -184,6 +186,10 @@ impl Panel {
     }
     pub fn has_lines(&self) -> bool {
         !self.sheet.lines.is_empty()
+    }
+    /// Le panneau de lecture montre la carte des paroles.
+    pub fn card(&self) -> bool {
+        self.has_lines() || self.keep
     }
     pub fn height(&self) -> i32 {
         self.height
@@ -367,6 +373,7 @@ impl App {
         if p.uri != item.uri {
             *p = Panel {
                 uri: item.uri.clone(),
+                keep: p.card(),
                 ..Default::default()
             };
             if self.pane == Pane::Lyrics {
@@ -420,6 +427,13 @@ impl App {
                     dirty = true;
                 }
             }
+        }
+        // Sans réponse utile, la carte disparaît. Une coupure d'un instant ne compte pas.
+        let waiting =
+            p.pending.is_some() || p.failures == 1 && matches!(p.error, Some(Failure::Offline));
+        if p.keep && !waiting {
+            p.keep = false;
+            dirty = true;
         }
         let active = p
             .sheet
@@ -482,19 +496,6 @@ impl Canvas {
                 p.status()
             };
             self.text(x + 16, y + 58, w - 32, 32, status, 18, 700, TEXT, 0);
-            if p.pending.is_none()
-                && !p.sheet.instrumental
-                && !a.demo
-                && track_id(&a.player.item.uri).is_some()
-            {
-                self.label(
-                    x + 16,
-                    y + 96,
-                    w - 32,
-                    24,
-                    tr("Ouvrir pour coller un texte LRC"),
-                );
-            }
             return;
         }
         let top = y + 44;
@@ -853,6 +854,59 @@ mod tests {
                 assert_eq!(a.lyrics.sheet.lines[1].at, Some(2000));
             }
         }
+    }
+    #[test]
+    fn card_leaves_the_now_panel_without_lyrics() {
+        let mut a = App::new(false);
+        a.act(Action::Demo, 0, None);
+        a.show_pane(Pane::Now);
+        a.lyrics_tick();
+        let height = |a: &App| crate::panels::content_height(a, 320, 600);
+        let without = height(&a);
+        assert!(!a.lyrics.card());
+        a.lyrics.sheet = lrc("[00:01]A").unwrap();
+        a.lyrics_tick();
+        assert!(a.lyrics.card());
+        let with = height(&a);
+        assert!(with > without);
+        // Titre suivant : la carte attend la réponse, puis part une seule fois.
+        let next = |a: &mut App, uri: &str| {
+            let (tx, rx) = mpsc::channel();
+            a.lyrics = Panel {
+                uri: uri.into(),
+                keep: a.lyrics.card(),
+                pending: Some(rx),
+                ..Default::default()
+            };
+            a.player.item.uri = uri.into();
+            a.lyrics_tick();
+            tx
+        };
+        let tx = next(&mut a, "second");
+        assert_eq!(height(&a), with);
+        tx.send(Err(Failure::Missing)).unwrap();
+        assert!(a.lyrics_tick());
+        assert_eq!(height(&a), without);
+        // Sans carte au départ, la recherche ne la fait pas apparaître.
+        let tx = next(&mut a, "third");
+        assert_eq!(height(&a), without);
+        tx.send(Ok(lrc("[00:01]B").unwrap())).unwrap();
+        a.lyrics_tick();
+        assert_eq!(height(&a), with);
+        // Une coupure réseau d'un instant garde la carte, une panne la retire.
+        let tx = next(&mut a, "fourth");
+        tx.send(Err(Failure::Offline)).unwrap();
+        a.lyrics_tick();
+        assert_eq!(height(&a), with);
+        a.lyrics.failures = 2;
+        a.lyrics_tick();
+        assert_eq!(height(&a), without);
+        // Un titre instrumental n'a rien à montrer non plus.
+        a.lyrics.keep = true;
+        a.lyrics.sheet.instrumental = true;
+        a.lyrics.error = None;
+        a.lyrics_tick();
+        assert_eq!(height(&a), without);
     }
     #[test]
     fn delayed_reply_does_not_replace_another_track() {
